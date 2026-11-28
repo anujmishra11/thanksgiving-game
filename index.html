@@ -296,7 +296,10 @@
   <script>
     const urlParams = new URLSearchParams(window.location.search);
     const paramRoom = (urlParams.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-    const initialRoom = paramRoom || ThanksgivingSync.generateRoomCode();
+    let savedTvRoom = '';
+    try { savedTvRoom = (localStorage.getItem('tg_active_tv_room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); } catch (e) {}
+    const initialRoom = paramRoom || savedTvRoom || 'THANKS';
+    try { localStorage.setItem('tg_active_tv_room', initialRoom); } catch (e) {}
 
     let soundEnabled = true;
     let audioCtx = null;
@@ -902,6 +905,24 @@
     // --- Boot TV Sync ---
     syncUrl(initialRoom);
     renderQrCodes(initialRoom);
+
+    // Listen for Admin remote room-switch command
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ctrlBc = new BroadcastChannel('thanksgiving-jar-tv-control');
+      ctrlBc.onmessage = evt => {
+        if (evt.data && evt.data.switchRoom) applyTvRoomSwitch(evt.data.switchRoom);
+      };
+    }
+
+    function applyTvRoomSwitch(newCode) {
+      const clean = String(newCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+      if (!clean || clean === sync.state.roomCode) return;
+      try { localStorage.setItem('tg_active_tv_room', clean); } catch (e) {}
+      syncUrl(clean);
+      renderQrCodes(clean);
+      sync.setRoomCode(clean);
+      showToast(`Room switched to ${clean}`, '📺');
+    }
 
     const sync = ThanksgivingSync.createRoomSync({
       role: 'tv',

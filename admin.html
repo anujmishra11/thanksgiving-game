@@ -135,7 +135,10 @@
   <script>
     const urlParams = new URLSearchParams(window.location.search);
     const paramRoom = (urlParams.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-    const initialRoom = paramRoom || ThanksgivingSync.generateRoomCode();
+    let savedAdminRoom = '';
+    try { savedAdminRoom = (localStorage.getItem('tg_active_admin_room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); } catch (e) {}
+    const initialRoom = paramRoom || savedAdminRoom || 'THANKS';
+    try { localStorage.setItem('tg_active_admin_room', initialRoom); } catch (e) {}
 
     let countVisible = false;
     let peekNumbers = false;
@@ -204,8 +207,16 @@
     window.switchRoomCode = function () {
       const val = document.getElementById('room-override-input').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
       if (!val) return;
+      try { localStorage.setItem('tg_active_admin_room', val); } catch (e) {}
       updateRoomDisplay(val);
       sync.setRoomCode(val);
+      if (typeof BroadcastChannel !== 'undefined') {
+        try {
+          const ctrlBc = new BroadcastChannel('thanksgiving-jar-tv-control');
+          ctrlBc.postMessage({ switchRoom: val });
+          ctrlBc.close();
+        } catch (e) {}
+      }
       showToast(`Connected to Room ${val}`, '📡');
     };
 

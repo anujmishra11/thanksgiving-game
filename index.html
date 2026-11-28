@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <script src="game-sync.js"></script>
   <style>
@@ -210,8 +210,8 @@
 
       <!-- Corner QR Card (Bottom-Right) -->
       <div id="corner-qr-box" class="absolute bottom-3 right-3 z-20 bg-white p-3.5 rounded-2xl border-4 border-[#c84b1c] shadow-xl flex flex-col items-center text-center">
-        <span class="text-xs font-extrabold uppercase tracking-wider text-[#c84b1c] mb-1.5">📱 Scan to Guess</span>
-        <div id="tv-qrcode-box" class="bg-white p-1.5 rounded-lg flex items-center justify-center min-w-[164px] min-h-[164px]"></div>
+        <span class="text-xs font-extrabold uppercase tracking-wider text-[#c84b1c] mb-1">📱 Scan to Guess</span>
+        <div id="tv-qrcode-box" class="bg-white rounded-lg flex items-center justify-center w-[176px] h-[176px]"></div>
       </div>
 
       <!-- Subtle Empty Hint -->
@@ -317,31 +317,24 @@
     function getGuestUrl(code) { return `${getBaseDirUrl()}guest.html?room=${code}`; }
     function getAdminUrl(code) { return `${getBaseDirUrl()}admin.html?room=${code}`; }
 
+    function makeSvgQr(url, sizePx) {
+      if (typeof qrcode === 'undefined') return '';
+      const qr = qrcode(0, 'M');
+      qr.addData(url);
+      qr.make();
+      const svg = qr.createSvgTag({ cellSize: 5, margin: 4, scalable: true });
+      return svg.replace('<svg ', `<svg style="width:${sizePx}px;height:${sizePx}px;display:block;shape-rendering:crispEdges;" `);
+    }
+
     function renderQrCodes(code) {
       document.getElementById('header-room-code').textContent = code;
       const tvBox = document.getElementById('tv-qrcode-box');
       const adminBox = document.getElementById('admin-qrcode-box');
-      if (tvBox && typeof QRCode !== 'undefined') {
-        tvBox.innerHTML = '';
-        new QRCode(tvBox, {
-          text: getGuestUrl(code),
-          width: 164,
-          height: 164,
-          colorDark: '#000000',
-          colorLight: '#ffffff',
-          correctLevel: QRCode.CorrectLevel.L
-        });
+      if (tvBox) {
+        tvBox.innerHTML = makeSvgQr(getGuestUrl(code), 176);
       }
-      if (adminBox && typeof QRCode !== 'undefined') {
-        adminBox.innerHTML = '';
-        new QRCode(adminBox, {
-          text: getAdminUrl(code),
-          width: 180,
-          height: 180,
-          colorDark: '#000000',
-          colorLight: '#ffffff',
-          correctLevel: QRCode.CorrectLevel.L
-        });
+      if (adminBox) {
+        adminBox.innerHTML = makeSvgQr(getAdminUrl(code), 184);
       }
     }
 

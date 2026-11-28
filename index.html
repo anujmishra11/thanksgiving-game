@@ -88,27 +88,27 @@
       position: absolute;
       top: 0;
       left: 0;
-      width: 84px;
-      height: 84px;
+      width: 68px;
+      height: 68px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
       border-radius: 50%;
-      padding: 0.35rem;
+      padding: 0.25rem;
       color: #ffffff;
       font-weight: 800;
-      font-size: 0.78rem;
-      line-height: 1.1;
+      font-size: 0.7rem;
+      line-height: 1.05;
       user-select: none;
       overflow: hidden;
       z-index: 15;
       box-shadow:
-        inset 0 5px 10px rgba(255, 255, 255, 0.38),
-        inset 0 -6px 12px rgba(0, 0, 0, 0.2),
-        0 8px 18px rgba(62, 34, 18, 0.22);
-      border: 2.5px solid rgba(255, 255, 255, 0.7);
+        inset 0 4px 8px rgba(255, 255, 255, 0.38),
+        inset 0 -5px 10px rgba(0, 0, 0, 0.2),
+        0 6px 14px rgba(62, 34, 18, 0.22);
+      border: 2px solid rgba(255, 255, 255, 0.72);
       will-change: transform;
     }
 
@@ -159,6 +159,10 @@
           <span id="sound-icon">🔊</span>
         </button>
 
+        <button id="tv-reset-btn" onclick="confirmResetTv()" class="px-3 py-1.5 rounded-xl bg-red-700 hover:bg-red-600 text-white font-bold text-xs sm:text-sm transition" title="Reset Game">
+          🔄 Reset
+        </button>
+
         <button onclick="toggleAdminQrModal()" class="px-3 py-1.5 rounded-xl bg-[#3e2212] hover:bg-[#57301a] text-[#e59819] font-bold text-xs sm:text-sm transition" title="Admin Phone QR">
           🔐 Admin
         </button>
@@ -170,7 +174,7 @@
 
       <!-- Center Dice Jar (Obstacle bubbles bounce off) -->
       <div id="center-jar-box" onclick="triggerJarShake()" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 flex flex-col items-center cursor-pointer select-none">
-        <div id="hero-jar-wrapper" class="jar-idle relative w-40 h-48 sm:w-48 sm:h-56 flex items-center justify-center">
+        <div id="hero-jar-wrapper" class="jar-idle relative w-36 h-44 sm:w-44 sm:h-52 flex items-center justify-center">
           <div class="absolute inset-3 rounded-full bg-amber-300/35 blur-2xl"></div>
           <svg viewBox="0 0 180 220" class="w-full h-full drop-shadow-2xl relative z-10">
             <rect x="46" y="10" width="88" height="14" rx="6" fill="#d99b4e" stroke="#3e2212" stroke-width="4" />
@@ -209,9 +213,9 @@
       </div>
 
       <!-- Corner QR Card (Bottom-Right) -->
-      <div id="corner-qr-box" class="absolute bottom-3 right-3 z-20 bg-white p-3.5 rounded-2xl border-4 border-[#c84b1c] shadow-xl flex flex-col items-center text-center">
-        <span class="text-xs font-extrabold uppercase tracking-wider text-[#c84b1c] mb-1">📱 Scan to Guess</span>
-        <div id="tv-qrcode-box" class="bg-white rounded-lg flex items-center justify-center w-[176px] h-[176px]"></div>
+      <div id="corner-qr-box" class="absolute bottom-3 right-3 z-20 bg-white p-2.5 rounded-2xl border-4 border-[#c84b1c] shadow-xl flex flex-col items-center text-center">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#c84b1c] mb-1">📱 Scan to Guess</span>
+        <div id="tv-qrcode-box" class="bg-white rounded-lg flex items-center justify-center w-[136px] h-[136px]"></div>
       </div>
 
       <!-- Subtle Empty Hint -->
@@ -240,39 +244,51 @@
     </div>
   </div>
 
-  <!-- Full-Screen Dramatic TV Reveal Overlay -->
-  <div id="reveal-overlay" class="hidden fixed inset-0 z-40 bg-[#241208]/95 backdrop-blur-md text-[#fdf6e7] overflow-y-auto p-4 sm:p-8 flex flex-col items-center justify-center">
+  <!-- Full-Screen Dramatic TV Reveal Overlay (Zero-Scroll 2-Column Layout) -->
+  <div id="reveal-overlay" class="hidden fixed inset-0 z-40 bg-[#241208]/95 backdrop-blur-md text-[#fdf6e7] overflow-hidden p-4 sm:p-6 flex flex-col items-center justify-center">
     <div id="reveal-countdown-stage" class="text-center my-auto">
       <p class="font-display text-2xl sm:text-4xl text-[#e59819] uppercase tracking-widest mb-4">Drumroll Please...</p>
       <div id="countdown-number" class="font-display text-8xl sm:text-[11rem] font-bold text-white drop-shadow-[0_10px_25px_rgba(229,152,25,0.6)] leading-none">3</div>
     </div>
 
-    <div id="reveal-results-stage" class="hidden w-full max-w-5xl mx-auto flex flex-col gap-5 my-auto py-2">
-      <div class="bg-gradient-to-r from-[#9c330c] via-[#c84b1c] to-[#9c330c] rounded-3xl p-5 sm:p-7 text-center border-4 border-[#e59819] shadow-2xl">
-        <span class="inline-block px-4 py-1 rounded-full bg-black/30 text-[#e59819] font-extrabold text-xs uppercase tracking-widest mb-1">
-          Official Jar Count
-        </span>
-        <div id="rolling-count-display" class="font-display text-6xl sm:text-8xl font-bold text-white tracking-tight">0</div>
-        <p id="rule-applied-label" class="text-sm text-[#fdf6e7]/90 font-bold mt-1">Closest Overall</p>
+    <div id="reveal-results-stage" class="hidden w-full max-w-7xl h-full grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+      <!-- Left Section: Compact Standings Grid (fits 20-30 without scrolling) -->
+      <div class="lg:col-span-7 bg-[#fdf6e7]/10 border border-white/15 rounded-3xl p-4 flex flex-col min-h-0 overflow-hidden">
+        <div class="flex items-center justify-between mb-3 shrink-0">
+          <h3 class="font-display text-2xl text-[#e59819]">🏅 Guest Standings</h3>
+          <span id="standings-count-note" class="text-xs text-[#ead0a0] font-bold"></span>
+        </div>
+        <div id="leaderboard-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 content-start overflow-hidden"></div>
       </div>
 
-      <div id="winner-spotlight-card" class="hidden bg-gradient-to-br from-[#fdf6e7] to-[#f7e6c4] text-[#3e2212] rounded-3xl p-5 sm:p-7 border-4 border-[#e59819] shadow-2xl text-center">
-        <div class="text-5xl trophy-anim inline-block mb-1">🏆</div>
-        <h2 id="winner-name-display" class="font-display text-4xl sm:text-6xl font-bold text-[#c84b1c] break-words">Winner</h2>
-        <p id="winner-stats-display" class="text-lg sm:text-2xl font-extrabold text-[#3e2212] mt-1">Guessed 0</p>
-      </div>
+      <!-- Right Section: Official Count + Winner Trophy + Controls -->
+      <div class="lg:col-span-5 flex flex-col justify-between gap-4 min-h-0">
+        <div class="bg-gradient-to-r from-[#9c330c] via-[#c84b1c] to-[#9c330c] rounded-3xl p-5 text-center border-4 border-[#e59819] shadow-2xl">
+          <span class="inline-block px-3 py-0.5 rounded-full bg-black/30 text-[#e59819] font-extrabold text-xs uppercase tracking-widest mb-1">
+            Official Jar Count
+          </span>
+          <div id="rolling-count-display" class="font-display text-6xl sm:text-7xl font-bold text-white tracking-tight">0</div>
+          <p id="rule-applied-label" class="text-xs sm:text-sm text-[#fdf6e7]/90 font-bold mt-1">Closest Overall</p>
+        </div>
 
-      <div class="bg-[#fdf6e7]/10 border border-white/15 rounded-3xl p-4 sm:p-5">
-        <div id="leaderboard-list" class="flex flex-col gap-2 max-h-[32vh] overflow-y-auto pr-1"></div>
-      </div>
+        <div id="winner-spotlight-card" class="hidden flex-1 bg-gradient-to-br from-[#fdf6e7] to-[#f7e6c4] text-[#3e2212] rounded-3xl p-5 border-4 border-[#e59819] shadow-2xl flex flex-col items-center justify-center text-center">
+          <div class="text-5xl sm:text-6xl trophy-anim mb-1">🏆</div>
+          <span class="px-3 py-0.5 rounded-full bg-[#2c5e3b] text-white text-xs font-extrabold uppercase tracking-wider mb-1">Winner</span>
+          <h2 id="winner-name-display" class="font-display text-3xl sm:text-5xl font-bold text-[#c84b1c] break-words">Winner</h2>
+          <p id="winner-stats-display" class="text-base sm:text-xl font-extrabold text-[#3e2212] mt-1">Guessed 0</p>
+        </div>
 
-      <div class="flex flex-wrap items-center justify-center gap-4">
-        <button onclick="closeRevealOverlay()" class="px-6 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold transition">
-          ← Back to Bubbles
-        </button>
-        <button onclick="runRevealAnimation()" class="px-6 py-3 rounded-2xl bg-[#e59819] hover:bg-[#f2a624] text-[#3e2212] font-extrabold shadow-lg transition">
-          🔁 Replay Reveal
-        </button>
+        <div class="flex flex-wrap items-center justify-center gap-2.5 shrink-0">
+          <button onclick="closeRevealOverlay()" class="px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold text-sm transition">
+            ← Bubbles
+          </button>
+          <button onclick="runRevealAnimation()" class="px-4 py-2.5 rounded-2xl bg-[#e59819] hover:bg-[#f2a624] text-[#3e2212] font-extrabold text-sm shadow-lg transition">
+            🔁 Replay
+          </button>
+          <button onclick="resetGameFromTv()" class="px-4 py-2.5 rounded-2xl bg-[#2c5e3b] hover:bg-[#37754a] text-white font-bold text-sm shadow-lg transition">
+            🔄 New Round
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -331,7 +347,7 @@
       const tvBox = document.getElementById('tv-qrcode-box');
       const adminBox = document.getElementById('admin-qrcode-box');
       if (tvBox) {
-        tvBox.innerHTML = makeSvgQr(getGuestUrl(code), 176);
+        tvBox.innerHTML = makeSvgQr(getGuestUrl(code), 136);
       }
       if (adminBox) {
         adminBox.innerHTML = makeSvgQr(getAdminUrl(code), 184);
@@ -503,10 +519,10 @@
           el.className = 'guest-bubble bubble-pop';
           el.style.background = BUBBLE_PALETTE[hashString(entry.name + entry.id) % BUBBLE_PALETTE.length];
           const avatar = avatars[(entry.name.length + idx) % avatars.length];
-          el.innerHTML = `<span class="text-base leading-none mb-0.5">${avatar}</span><span class="px-1 break-words line-clamp-2">${ThanksgivingSync.escapeHtml(entry.name)}</span>`;
+          el.innerHTML = `<span class="text-sm leading-none mb-0.5">${avatar}</span><span class="px-1 break-words line-clamp-2">${ThanksgivingSync.escapeHtml(entry.name)}</span>`;
           arena.appendChild(el);
 
-          const bSize = 84;
+          const bSize = 68;
           const angle = Math.random() * Math.PI * 2;
           const speed = 0.35 + Math.random() * 0.35;
 
@@ -778,19 +794,21 @@
 
       document.getElementById('winner-stats-display').textContent = `Guessed ${champion.guess.toLocaleString()} — ${diffPhrase}`;
       document.getElementById('winner-spotlight-card').classList.remove('hidden');
+      document.getElementById('standings-count-note').textContent = `${ranked.length} Total`;
 
-      document.getElementById('leaderboard-list').innerHTML = ranked.map((item, idx) => {
+      const visibleRanked = ranked.slice(0, 24);
+      document.getElementById('leaderboard-list').innerHTML = visibleRanked.map((item, idx) => {
         const isWinner = idx === 0;
-        const badgeText = item.absDiff === 0 ? '🎯 EXACT MATCH!' : item.busted ? `+${item.diff.toLocaleString()} (Over)` : item.diff > 0 ? `+${item.diff.toLocaleString()} over` : `${item.diff.toLocaleString()} under`;
+        const badgeText = item.absDiff === 0 ? '🎯 EXACT' : item.busted ? `+${item.diff} Over` : item.diff > 0 ? `+${item.diff}` : `${item.diff}`;
         return `
-          <div class="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl ${isWinner ? 'bg-[#e59819] text-[#3e2212] font-extrabold shadow-lg' : 'bg-white/10 text-[#fdf6e7]'}">
-            <div class="flex items-center gap-3 min-w-0">
-              <span class="w-8 h-8 rounded-full flex items-center justify-center font-display text-lg shrink-0 ${isWinner ? 'bg-[#3e2212] text-[#e59819]' : 'bg-white/15 text-white'}">${isWinner ? '🏆' : idx + 1}</span>
-              <span class="font-bold text-lg sm:text-xl truncate">${ThanksgivingSync.escapeHtml(item.name)}</span>
+          <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl text-sm ${isWinner ? 'bg-[#e59819] text-[#3e2212] font-extrabold shadow' : 'bg-white/10 text-[#fdf6e7]'}">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center font-display text-xs shrink-0 ${isWinner ? 'bg-[#3e2212] text-[#e59819]' : 'bg-white/15 text-white'}">${isWinner ? '🏆' : idx + 1}</span>
+              <span class="font-bold truncate">${ThanksgivingSync.escapeHtml(item.name)}</span>
             </div>
-            <div class="flex items-center gap-3 shrink-0">
-              <span class="font-display text-xl sm:text-2xl">${item.guess.toLocaleString()}</span>
-              <span class="px-3 py-1 rounded-full text-xs font-extrabold ${isWinner ? 'bg-[#3e2212] text-[#fdf6e7]' : 'bg-white/15 text-amber-200'}">${badgeText}</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-display text-base">${item.guess.toLocaleString()}</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${isWinner ? 'bg-[#3e2212] text-[#fdf6e7]' : 'bg-white/15 text-amber-200'}">${badgeText}</span>
             </div>
           </div>
         `;
@@ -802,6 +820,32 @@
 
     window.closeRevealOverlay = function () {
       document.getElementById('reveal-overlay').classList.add('hidden');
+    };
+
+    let resetPending = false;
+    let resetTimer = null;
+    window.confirmResetTv = function () {
+      const btn = document.getElementById('tv-reset-btn');
+      if (!resetPending) {
+        resetPending = true;
+        btn.textContent = '⚠️ Tap Again';
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => {
+          resetPending = false;
+          btn.textContent = '🔄 Reset';
+        }, 3000);
+      } else {
+        resetPending = false;
+        clearTimeout(resetTimer);
+        btn.textContent = '🔄 Reset';
+        resetGameFromTv();
+      }
+    };
+
+    window.resetGameFromTv = function () {
+      sync.resetRound();
+      closeRevealOverlay();
+      showToast('Game reset! Ready for next round.', '🦃');
     };
 
     // --- Confetti ---

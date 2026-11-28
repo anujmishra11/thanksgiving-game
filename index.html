@@ -172,14 +172,14 @@
     <!-- Full-Screen Arena: Center Jar + Corner QR + Roaming Bubbles -->
     <div id="bubble-arena" class="relative flex-1 min-h-0 w-full overflow-hidden mt-2 rounded-2xl bg-gradient-to-br from-[#fdf6e7] via-[#f7e6c4]/55 to-[#ead0a0]/35 border border-[#ead0a0]">
 
-      <!-- Center Dice Jar (Obstacle bubbles bounce off) -->
+      <!-- Center Dice Jar with QR Code Inside Jar Boundary -->
       <div id="center-jar-box" onclick="triggerJarShake()" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 flex flex-col items-center cursor-pointer select-none">
-        <div id="hero-jar-wrapper" class="jar-idle relative w-36 h-44 sm:w-44 sm:h-52 flex items-center justify-center">
-          <div class="absolute inset-3 rounded-full bg-amber-300/35 blur-2xl"></div>
+        <div id="hero-jar-wrapper" class="jar-idle relative w-52 h-64 sm:w-60 sm:h-72 flex items-center justify-center">
+          <div class="absolute inset-3 rounded-full bg-amber-300/40 blur-2xl animate-pulse"></div>
           <svg viewBox="0 0 180 220" class="w-full h-full drop-shadow-2xl relative z-10">
             <rect x="46" y="10" width="88" height="14" rx="6" fill="#d99b4e" stroke="#3e2212" stroke-width="4" />
             <rect x="42" y="22" width="96" height="14" rx="6" fill="#e8b468" stroke="#3e2212" stroke-width="4" />
-            <path d="M48 36 L132 36 C148 44 154 58 154 78 L154 182 C154 198 142 208 124 208 L56 208 C38 208 26 198 26 182 L26 78 C26 58 32 44 48 36 Z" fill="#dff4fa" fill-opacity="0.82" stroke="#3e2212" stroke-width="4.5" />
+            <path d="M48 36 L132 36 C148 44 154 58 154 78 L154 182 C154 198 142 208 124 208 L56 208 C38 208 26 198 26 182 L26 78 C26 58 32 44 48 36 Z" fill="#dff4fa" fill-opacity="0.86" stroke="#3e2212" stroke-width="4.5" />
             <rect x="36" y="166" width="28" height="28" rx="6" transform="rotate(-10 50 180)" fill="#e63946" stroke="#3e2212" stroke-width="3" />
             <circle cx="45" cy="175" r="2.5" fill="#fff" /><circle cx="55" cy="185" r="2.5" fill="#fff" />
             <rect x="68" y="170" width="28" height="28" rx="6" transform="rotate(8 82 184)" fill="#f4a261" stroke="#3e2212" stroke-width="3" />
@@ -187,40 +187,25 @@
             <rect x="102" y="167" width="30" height="30" rx="6" transform="rotate(-6 117 182)" fill="#2a9d8f" stroke="#3e2212" stroke-width="3" />
             <circle cx="111" cy="176" r="2.5" fill="#fff" /><circle cx="123" cy="176" r="2.5" fill="#fff" /><circle cx="117" cy="188" r="2.5" fill="#fff" />
             <rect x="34" y="134" width="28" height="28" rx="6" transform="rotate(12 48 148)" fill="#e9c46a" stroke="#3e2212" stroke-width="3" />
-            <circle cx="43" cy="143" r="2.5" fill="#3e2212" /><circle cx="53" cy="153" r="2.5" fill="#3e2212" />
-            <rect x="65" y="136" width="30" height="30" rx="6" transform="rotate(-8 80 151)" fill="#8338ec" stroke="#3e2212" stroke-width="3" />
-            <circle cx="74" cy="145" r="2.5" fill="#fff" /><circle cx="86" cy="157" r="2.5" fill="#fff" /><circle cx="80" cy="151" r="2.5" fill="#fff" />
             <rect x="99" y="135" width="29" height="29" rx="6" transform="rotate(14 113 149)" fill="#ff6b35" stroke="#3e2212" stroke-width="3" />
-            <circle cx="113" cy="149" r="3" fill="#fff" />
-            <rect x="42" y="102" width="28" height="28" rx="6" transform="rotate(-14 56 116)" fill="#3a86ff" stroke="#3e2212" stroke-width="3" />
-            <circle cx="51" cy="111" r="2.5" fill="#fff" /><circle cx="61" cy="121" r="2.5" fill="#fff" />
-            <rect x="74" y="103" width="28" height="28" rx="6" transform="rotate(6 88 117)" fill="#ffbe0b" stroke="#3e2212" stroke-width="3" />
-            <circle cx="82" cy="111" r="2.3" fill="#3e2212" /><circle cx="94" cy="111" r="2.3" fill="#3e2212" /><circle cx="82" cy="123" r="2.3" fill="#3e2212" /><circle cx="94" cy="123" r="2.3" fill="#3e2212" />
-            <rect x="106" y="104" width="28" height="28" rx="6" transform="rotate(-9 120 118)" fill="#fb5607" stroke="#3e2212" stroke-width="3" />
-            <circle cx="120" cy="118" r="2.8" fill="#fff" />
-            <rect x="52" y="72" width="26" height="26" rx="6" transform="rotate(9 65 85)" fill="#06d6a0" stroke="#3e2212" stroke-width="3" />
-            <circle cx="65" cy="85" r="2.5" fill="#3e2212" />
-            <rect x="85" y="74" width="27" height="27" rx="6" transform="rotate(-11 98 87)" fill="#ef476f" stroke="#3e2212" stroke-width="3" />
-            <circle cx="93" cy="82" r="2.3" fill="#fff" /><circle cx="103" cy="92" r="2.3" fill="#fff" />
-            <g transform="translate(90, 128)">
-              <circle cx="0" cy="0" r="22" fill="#fdf6e7" stroke="#c84b1c" stroke-width="4" />
-              <text x="0" y="9" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="28" fill="#c84b1c">?</text>
-            </g>
+            <rect x="42" y="64" width="26" height="26" rx="6" transform="rotate(-14 55 77)" fill="#3a86ff" stroke="#3e2212" stroke-width="3" />
+            <rect x="108" y="66" width="26" height="26" rx="6" transform="rotate(11 121 79)" fill="#ef476f" stroke="#3e2212" stroke-width="3" />
+            <rect x="75" y="54" width="26" height="26" rx="6" transform="rotate(6 88 67)" fill="#ffbe0b" stroke="#3e2212" stroke-width="3" />
             <path d="M38 66 L38 175" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.65" />
             <path d="M142 75 L142 120" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.45" />
           </svg>
-        </div>
-      </div>
 
-      <!-- Corner QR Card (Bottom-Right) -->
-      <div id="corner-qr-box" class="absolute bottom-3 right-3 z-20 bg-white p-2.5 rounded-2xl border-4 border-[#c84b1c] shadow-xl flex flex-col items-center text-center">
-        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#c84b1c] mb-1">📱 Scan to Guess</span>
-        <div id="tv-qrcode-box" class="bg-white rounded-lg flex items-center justify-center w-[136px] h-[136px]"></div>
+          <!-- QR Code Seated Cleanly Inside Jar Boundary -->
+          <div class="absolute z-20 top-[56%] left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white p-1.5 rounded-xl border-2 border-[#3e2212] shadow-lg flex flex-col items-center">
+            <div id="tv-qrcode-box" class="bg-white flex items-center justify-center w-[96px] h-[96px] sm:w-[106px] sm:h-[106px]"></div>
+            <span class="text-[9px] font-extrabold uppercase tracking-wider text-[#c84b1c] leading-none mt-0.5">Scan to Guess</span>
+          </div>
+        </div>
       </div>
 
       <!-- Subtle Empty Hint -->
       <div id="empty-hint" class="absolute bottom-4 left-4 z-10 px-4 py-2 rounded-full bg-white/75 border border-[#ead0a0] text-sm font-bold text-[#3e2212]/75">
-        🫧 Scan QR to pop your name bubble on TV!
+        🫧 Scan QR inside the jar to pop your bubble!
       </div>
     </div>
   </div>
@@ -248,7 +233,7 @@
   <div id="reveal-overlay" class="hidden fixed inset-0 z-40 bg-[#241208]/95 backdrop-blur-md text-[#fdf6e7] overflow-hidden p-4 sm:p-6 flex flex-col items-center justify-center">
     <div id="reveal-countdown-stage" class="text-center my-auto">
       <p class="font-display text-2xl sm:text-4xl text-[#e59819] uppercase tracking-widest mb-4">Drumroll Please...</p>
-      <div id="countdown-number" class="font-display text-8xl sm:text-[11rem] font-bold text-white drop-shadow-[0_10px_25px_rgba(229,152,25,0.6)] leading-none">3</div>
+      <div id="countdown-number" class="font-display text-8xl sm:text-[11rem] font-bold text-white drop-shadow-[0_10px_25px_rgba(229,152,25,0.6)] leading-none">10</div>
     </div>
 
     <div id="reveal-results-stage" class="hidden w-full max-w-7xl h-full grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
@@ -350,7 +335,7 @@
       const tvBox = document.getElementById('tv-qrcode-box');
       const adminBox = document.getElementById('admin-qrcode-box');
       if (tvBox) {
-        tvBox.innerHTML = makeSvgQr(getGuestUrl(code), 136);
+        tvBox.innerHTML = makeSvgQr(getGuestUrl(code), 100);
       }
       if (adminBox) {
         adminBox.innerHTML = makeSvgQr(getAdminUrl(code), 184);
@@ -611,17 +596,7 @@
       const jarRect = jarEl ? jarEl.getBoundingClientRect() : null;
       const jarCx = jarRect ? (jarRect.left - arenaRect.left + jarRect.width / 2) : arenaW / 2;
       const jarCy = jarRect ? (jarRect.top - arenaRect.top + jarRect.height / 2) : arenaH / 2;
-      const jarR = jarRect ? Math.max(jarRect.width, jarRect.height) * 0.54 : 110;
-
-      // Corner QR obstacle (rect bounce)
-      const qrEl = document.getElementById('corner-qr-box');
-      const qrRect = qrEl ? qrEl.getBoundingClientRect() : null;
-      const qrBox = qrRect ? {
-        x: qrRect.left - arenaRect.left - 8,
-        y: qrRect.top - arenaRect.top - 8,
-        w: qrRect.width + 16,
-        h: qrRect.height + 16
-      } : null;
+      const jarR = jarRect ? Math.max(jarRect.width, jarRect.height) * 0.52 : 130;
 
       const list = Array.from(bubblePhysicsMap.values());
 
@@ -656,11 +631,6 @@
             b.vx -= 2 * dot * nx;
             b.vy -= 2 * dot * ny;
           }
-        }
-
-        // 3. Hit Corner QR & bounce away
-        if (qrBox) {
-          bounceOffRect(b, qrBox.x, qrBox.y, qrBox.w, qrBox.h);
         }
       }
 
@@ -726,12 +696,12 @@
       countdownStage.classList.remove('hidden');
       resultsStage.classList.add('hidden');
 
-      let step = 3;
+      let step = 10;
       countDigit.textContent = step;
       countDigit.classList.remove('countdown-digit');
       void countDigit.offsetWidth;
       countDigit.classList.add('countdown-digit');
-      playDrumTick(150);
+      playDrumTick(120);
 
       const timer = setInterval(() => {
         step -= 1;
@@ -740,14 +710,14 @@
           countDigit.classList.remove('countdown-digit');
           void countDigit.offsetWidth;
           countDigit.classList.add('countdown-digit');
-          playDrumTick(step === 2 ? 190 : 240);
+          playDrumTick(120 + (10 - step) * 18);
         } else {
           clearInterval(timer);
           countdownStage.classList.add('hidden');
           resultsStage.classList.remove('hidden');
           animateRollingCount();
         }
-      }, 900);
+      }, 720);
     };
 
     function animateRollingCount() {
@@ -882,21 +852,77 @@
       if (!confettiAnimId) animateConfetti();
     }
 
+    function spawnFireworkBurst(cx, cy) {
+      const colors = ['#ffbe0b', '#fb5607', '#ff006e', '#8338ec', '#3a86ff', '#06d6a0', '#ffffff', '#e59819'];
+      const baseColor = colors[Math.floor(Math.random() * colors.length)];
+      const sparks = 56;
+      for (let i = 0; i < sparks; i++) {
+        const ang = (Math.PI * 2 * i) / sparks + (Math.random() - 0.5) * 0.12;
+        const spd = 2.5 + Math.random() * 7.5;
+        confettiParticles.push({
+          kind: 'spark',
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: 2.5 + Math.random() * 2.5,
+          color: i % 3 === 0 ? '#ffffff' : baseColor,
+          alpha: 1,
+          decay: 0.013 + Math.random() * 0.008
+        });
+      }
+      if (!confettiAnimId) animateConfetti();
+    }
+
     function fireMiniConfetti() { createParticles(28, 0.45); }
-    function fireGrandConfetti() { createParticles(140, 0.35); setTimeout(() => createParticles(90, 0.25), 450); }
+    function fireGrandConfetti() {
+      createParticles(140, 0.35);
+      setTimeout(() => createParticles(90, 0.25), 450);
+
+      // Multi-burst Fireworks Show
+      const w = confettiCanvas.width;
+      const h = confettiCanvas.height;
+      const bursts = [
+        [0.25, 0.28, 100],
+        [0.75, 0.26, 350],
+        [0.5, 0.2, 650],
+        [0.2, 0.38, 1000],
+        [0.8, 0.35, 1300],
+        [0.5, 0.24, 1650]
+      ];
+      bursts.forEach(([rx, ry, delay]) => {
+        setTimeout(() => spawnFireworkBurst(w * rx, h * ry), delay);
+      });
+    }
 
     function animateConfetti() {
       cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
       confettiParticles.forEach(p => {
-        p.x += p.vx; p.y += p.vy; p.vy += 0.38; p.vx *= 0.985;
-        p.rotation += p.vRot; p.alpha -= 0.0085;
-        cCtx.save();
-        cCtx.globalAlpha = Math.max(0, p.alpha);
-        cCtx.translate(p.x, p.y);
-        cCtx.rotate((p.rotation * Math.PI) / 180);
-        cCtx.fillStyle = p.color;
-        cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
-        cCtx.restore();
+        if (p.kind === 'spark') {
+          p.x += p.vx; p.y += p.vy;
+          p.vy += 0.14;
+          p.vx *= 0.96;
+          p.alpha -= p.decay;
+          cCtx.save();
+          cCtx.globalAlpha = Math.max(0, p.alpha);
+          cCtx.fillStyle = p.color;
+          cCtx.shadowBlur = 12;
+          cCtx.shadowColor = p.color;
+          cCtx.beginPath();
+          cCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          cCtx.fill();
+          cCtx.restore();
+        } else {
+          p.x += p.vx; p.y += p.vy; p.vy += 0.38; p.vx *= 0.985;
+          p.rotation += p.vRot; p.alpha -= 0.0085;
+          cCtx.save();
+          cCtx.globalAlpha = Math.max(0, p.alpha);
+          cCtx.translate(p.x, p.y);
+          cCtx.rotate((p.rotation * Math.PI) / 180);
+          cCtx.fillStyle = p.color;
+          cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          cCtx.restore();
+        }
       });
       confettiParticles = confettiParticles.filter(p => p.alpha > 0 && p.y < confettiCanvas.height + 40);
       confettiAnimId = confettiParticles.length > 0 ? requestAnimationFrame(animateConfetti) : null;

@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gobble, Guess &amp; Win! — TV Stage</title>
+  <title>Gobble, Guess &amp; Win! — TV</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
@@ -24,50 +24,25 @@
 
     * { box-sizing: border-box; }
 
-    body {
+    html, body {
       margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
       font-family: 'Plus Jakarta Sans', sans-serif;
       background-color: var(--parchment-light);
       background-image:
         radial-gradient(circle at 15% 15%, rgba(229, 152, 25, 0.16) 0%, transparent 45%),
-        radial-gradient(circle at 85% 85%, rgba(200, 75, 28, 0.14) 0%, transparent 48%),
-        repeating-linear-gradient(45deg, rgba(62, 34, 18, 0.02) 0px, rgba(62, 34, 18, 0.02) 2px, transparent 2px, transparent 8px);
+        radial-gradient(circle at 85% 85%, rgba(200, 75, 28, 0.14) 0%, transparent 48%);
       color: var(--bark-brown);
-      min-height: 100vh;
-      overflow-x: hidden;
     }
 
     .font-display { font-family: 'Fredoka', cursive, sans-serif; }
 
     .tv-frame {
-      border: 8px solid var(--rust-orange);
-      box-shadow:
-        inset 0 0 0 4px var(--amber-gold),
-        0 20px 50px rgba(62, 34, 18, 0.18);
-    }
-
-    .leaf-container {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-      z-index: 1;
-    }
-
-    .falling-leaf {
-      position: absolute;
-      top: -60px;
-      font-size: 1.75rem;
-      opacity: 0.45;
-      animation: fallAndSway linear infinite;
-    }
-
-    @keyframes fallAndSway {
-      0% { transform: translateY(-60px) translateX(0px) rotate(0deg); opacity: 0; }
-      10% { opacity: 0.5; }
-      50% { transform: translateY(50vh) translateX(35px) rotate(180deg); }
-      90% { opacity: 0.45; }
-      100% { transform: translateY(108vh) translateX(-25px) rotate(360deg); opacity: 0; }
+      border: 6px solid var(--rust-orange);
+      box-shadow: inset 0 0 0 3px var(--amber-gold);
     }
 
     @keyframes jarWiggle {
@@ -78,14 +53,12 @@
       60% { transform: rotate(5deg) scale(1.04); }
       75% { transform: rotate(-2deg) scale(1.02); }
     }
-
     .jar-shake { animation: jarWiggle 0.75s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
 
     @keyframes gentleFloat {
       0%, 100% { transform: translateY(0px); }
       50% { transform: translateY(-6px); }
     }
-
     .jar-idle { animation: gentleFloat 4s ease-in-out infinite; }
 
     @keyframes countBeat {
@@ -94,7 +67,6 @@
       80% { transform: scale(0.95); opacity: 1; }
       100% { transform: scale(1); opacity: 1; }
     }
-
     .countdown-digit { animation: countBeat 0.85s cubic-bezier(0.22, 1, 0.36, 1); }
 
     @keyframes trophyCelebrate {
@@ -103,7 +75,6 @@
       50% { transform: translateY(0) rotate(0deg) scale(1); }
       75% { transform: translateY(-8px) rotate(6deg) scale(1.08); }
     }
-
     .trophy-anim { animation: trophyCelebrate 1.8s ease-in-out infinite; }
 
     #confetti-canvas {
@@ -111,22 +82,6 @@
       inset: 0;
       pointer-events: none;
       z-index: 100;
-    }
-
-    /* Full-Stage Roaming Colored Name Bubbles */
-    #bubble-arena {
-      position: relative;
-      width: 100%;
-      flex: 1;
-      min-height: 380px;
-      overflow: hidden;
-      border-radius: 1.5rem;
-      background:
-        radial-gradient(circle at 20% 25%, rgba(229, 152, 25, 0.18), transparent 45%),
-        radial-gradient(circle at 80% 75%, rgba(200, 75, 28, 0.14), transparent 45%),
-        rgba(253, 246, 231, 0.78);
-      border: 2px solid #ead0a0;
-      box-shadow: inset 0 4px 20px rgba(62, 34, 18, 0.06);
     }
 
     .guest-bubble {
@@ -138,17 +93,18 @@
       justify-content: center;
       gap: 0.45rem;
       border-radius: 9999px;
-      padding: 0.75rem 1.3rem;
+      padding: 0.7rem 1.25rem;
       color: #ffffff;
       font-weight: 800;
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       user-select: none;
       white-space: nowrap;
+      z-index: 15;
       box-shadow:
         inset 0 4px 10px rgba(255, 255, 255, 0.35),
         inset 0 -6px 12px rgba(0, 0, 0, 0.18),
-        0 10px 24px rgba(62, 34, 18, 0.2);
-      border: 3px solid rgba(255, 255, 255, 0.6);
+        0 10px 24px rgba(62, 34, 18, 0.22);
+      border: 3px solid rgba(255, 255, 255, 0.65);
       will-change: transform;
     }
 
@@ -157,91 +113,60 @@
       70% { opacity: 1; scale: 1.15; }
       100% { opacity: 1; scale: 1; }
     }
-
     .bubble-pop { animation: bubbleSpawn 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
   </style>
 </head>
-<body class="p-2 sm:p-4 md:p-6">
-  <div class="leaf-container" id="leaf-container" aria-hidden="true"></div>
+<body class="p-2 sm:p-3 h-screen w-screen overflow-hidden flex flex-col">
   <canvas id="confetti-canvas"></canvas>
 
   <!-- Toast Banner -->
-  <div id="toast-banner" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-4">
-    <div class="bg-[#3e2212] text-[#fdf6e7] px-6 py-3 rounded-full shadow-2xl font-bold text-base sm:text-lg border-2 border-[#e59819] flex items-center gap-2">
+  <div id="toast-banner" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-4">
+    <div class="bg-[#3e2212] text-[#fdf6e7] px-5 py-2.5 rounded-full shadow-2xl font-bold text-base border-2 border-[#e59819] flex items-center gap-2">
       <span id="toast-emoji">🍂</span>
       <span id="toast-text">Notification</span>
     </div>
   </div>
 
-  <!-- Main TV Frame -->
-  <div class="relative z-10 max-w-7xl mx-auto bg-[#fdf6e7]/95 backdrop-blur-sm rounded-3xl tv-frame p-4 sm:p-6 flex flex-col gap-5 min-h-[94vh]">
+  <!-- Full-Viewport Zero-Scroll TV Frame -->
+  <div class="relative z-10 w-full h-full bg-[#fdf6e7]/95 rounded-3xl tv-frame p-3 sm:p-4 flex flex-col overflow-hidden">
 
-    <!-- Clean TV Top Header -->
-    <header class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#ead0a0] pb-3">
-      <div class="flex items-center gap-3">
-        <span class="text-3xl sm:text-4xl">🦃</span>
-        <div>
-          <h1 class="font-display text-2xl sm:text-4xl font-bold text-[#c84b1c] leading-none">
-            Gobble, Guess &amp; Win!
-          </h1>
-          <p class="text-xs sm:text-sm font-bold text-[#3e2212]/70 mt-0.5">
-            Scan QR code on your phone to join the live board
-          </p>
-        </div>
+    <!-- Compact Single-Line Header -->
+    <header class="flex items-center justify-between gap-2 pb-2 border-b-2 border-[#ead0a0] shrink-0">
+      <div class="flex items-center gap-2.5">
+        <span class="text-2xl sm:text-3xl">🦃</span>
+        <h1 class="font-display text-xl sm:text-3xl font-bold text-[#c84b1c] leading-none">
+          Gobble, Guess &amp; Win!
+        </h1>
       </div>
 
-      <div class="flex items-center gap-2 sm:gap-3">
-        <div class="flex items-center gap-2 bg-[#f7e6c4] px-3.5 py-2 rounded-2xl border border-[#ead0a0]">
-          <span id="sync-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" title="Connecting..."></span>
-          <span class="text-xs font-extrabold uppercase tracking-wider text-[#3e2212]/70">Room:</span>
-          <span id="header-room-code" class="font-display text-lg font-bold text-[#c84b1c] tracking-widest">----</span>
+      <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5 bg-[#f7e6c4] px-3 py-1.5 rounded-xl border border-[#ead0a0]">
+          <span id="sync-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+          <span class="text-xs font-extrabold uppercase text-[#3e2212]/70">Room:</span>
+          <span id="header-room-code" class="font-display text-base sm:text-lg font-bold text-[#c84b1c] tracking-widest">----</span>
         </div>
 
-        <button onclick="toggleSound()" class="px-3.5 py-2 rounded-2xl bg-[#f7e6c4] hover:bg-[#ead0a0] text-[#3e2212] font-bold text-sm border border-[#ead0a0] shadow-sm transition flex items-center gap-1.5">
+        <button onclick="toggleSound()" class="px-3 py-1.5 rounded-xl bg-[#f7e6c4] hover:bg-[#ead0a0] text-[#3e2212] font-bold text-sm border border-[#ead0a0] transition">
           <span id="sound-icon">🔊</span>
-          <span id="sound-label" class="hidden sm:inline">Sound On</span>
         </button>
 
-        <button onclick="toggleAdminQrModal()" class="px-3.5 py-2 rounded-2xl bg-[#3e2212] hover:bg-[#57301a] text-[#e59819] font-bold text-sm shadow-sm transition flex items-center gap-1.5" title="Open Admin Phone QR">
-          <span>🔐</span>
-          <span class="hidden sm:inline">Admin Link</span>
+        <button onclick="toggleAdminQrModal()" class="px-3 py-1.5 rounded-xl bg-[#3e2212] hover:bg-[#57301a] text-[#e59819] font-bold text-xs sm:text-sm transition" title="Admin Phone QR">
+          🔐 Admin
         </button>
       </div>
     </header>
 
-    <!-- Centerpiece: Dice Jar + Guest QR Code -->
-    <div class="bg-gradient-to-br from-[#f7e6c4] via-[#fdf6e7] to-[#f4dcb0] rounded-3xl p-4 sm:p-6 border-2 border-[#ead0a0] shadow-md flex flex-col lg:flex-row items-center justify-between gap-6">
-      <div class="text-center lg:text-left flex-1">
-        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#c84b1c]/15 text-[#9c330c] font-extrabold text-xs sm:text-sm uppercase tracking-wider mb-2">
-          <span>🎲</span>
-          <span>Live Thanksgiving Dice Jar</span>
-        </div>
-        <h2 class="font-display text-3xl sm:text-5xl font-bold text-[#3e2212] leading-tight">
-          How Many Are in the Jar?
-        </h2>
-        <p class="text-base sm:text-xl font-bold text-[#3e2212]/80 mt-1">
-          Submit your guess from your phone — watch your name bubble float below!
-        </p>
-        <div class="mt-3 flex flex-wrap items-center justify-center lg:justify-start gap-2.5">
-          <span class="inline-flex items-center gap-2 bg-[#2c5e3b] text-white px-4 py-1.5 rounded-2xl font-bold text-sm shadow">
-            <span>🏆</span>
-            <span id="tv-rule-pill">Closest Overall Wins</span>
-          </span>
-          <span class="inline-flex items-center gap-2 bg-[#3e2212] text-[#fdf6e7] px-4 py-1.5 rounded-2xl font-bold text-sm shadow">
-            <span>🫧</span>
-            <span><span id="total-entries-pill">0</span> Guesses Locked In</span>
-          </span>
-        </div>
-      </div>
+    <!-- Full-Screen Arena: Center Jar + Corner QR + Roaming Bubbles -->
+    <div id="bubble-arena" class="relative flex-1 min-h-0 w-full overflow-hidden mt-2 rounded-2xl bg-gradient-to-br from-[#fdf6e7] via-[#f7e6c4]/55 to-[#ead0a0]/35 border border-[#ead0a0]">
 
-      <!-- Center Dice Jar SVG -->
-      <div id="hero-jar-wrapper" onclick="triggerJarShake()" class="relative cursor-pointer select-none jar-idle shrink-0" title="Dice Jar">
-        <div class="w-32 h-40 sm:w-36 sm:h-44 flex items-center justify-center relative">
-          <div class="absolute inset-2 rounded-full bg-amber-300/30 blur-xl"></div>
-          <svg viewBox="0 0 180 220" class="w-full h-full drop-shadow-xl relative z-10">
+      <!-- Center Dice Jar (Obstacle bubbles bounce off) -->
+      <div id="center-jar-box" onclick="triggerJarShake()" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 flex flex-col items-center cursor-pointer select-none">
+        <div id="hero-jar-wrapper" class="jar-idle relative w-40 h-48 sm:w-48 sm:h-56 flex items-center justify-center">
+          <div class="absolute inset-3 rounded-full bg-amber-300/35 blur-2xl"></div>
+          <svg viewBox="0 0 180 220" class="w-full h-full drop-shadow-2xl relative z-10">
             <rect x="46" y="10" width="88" height="14" rx="6" fill="#d99b4e" stroke="#3e2212" stroke-width="4" />
             <rect x="42" y="22" width="96" height="14" rx="6" fill="#e8b468" stroke="#3e2212" stroke-width="4" />
-            <path d="M48 36 L132 36 C148 44 154 58 154 78 L154 182 C154 198 142 208 124 208 L56 208 C38 208 26 198 26 182 L26 78 C26 58 32 44 48 36 Z" fill="#dff4fa" fill-opacity="0.78" stroke="#3e2212" stroke-width="4.5" />
+            <path d="M48 36 L132 36 C148 44 154 58 154 78 L154 182 C154 198 142 208 124 208 L56 208 C38 208 26 198 26 182 L26 78 C26 58 32 44 48 36 Z" fill="#dff4fa" fill-opacity="0.82" stroke="#3e2212" stroke-width="4.5" />
             <rect x="36" y="166" width="28" height="28" rx="6" transform="rotate(-10 50 180)" fill="#e63946" stroke="#3e2212" stroke-width="3" />
             <circle cx="45" cy="175" r="2.5" fill="#fff" /><circle cx="55" cy="185" r="2.5" fill="#fff" />
             <rect x="68" y="170" width="28" height="28" rx="6" transform="rotate(8 82 184)" fill="#f4a261" stroke="#3e2212" stroke-width="3" />
@@ -272,39 +197,29 @@
             <path d="M142 75 L142 120" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.45" />
           </svg>
         </div>
-      </div>
-
-      <!-- Scannable Guest QR Card -->
-      <div class="bg-white p-3.5 rounded-3xl border-4 border-[#c84b1c] shadow-xl flex flex-col items-center text-center shrink-0">
-        <span class="text-xs font-extrabold uppercase tracking-wider text-[#c84b1c] mb-1.5">
-          📱 Scan to Enter Guess
-        </span>
-        <div id="tv-qrcode-box" class="p-1.5 bg-white rounded-xl border border-[#ead0a0] flex items-center justify-center min-w-[136px] min-h-[136px]"></div>
-        <div class="mt-1.5 text-xs font-bold text-[#3e2212]/70">
-          ROOM: <span id="qr-room-code-text" class="font-display text-base font-bold text-[#3e2212] tracking-widest">----</span>
+        <div class="mt-1 px-4 py-1 rounded-full bg-[#3e2212] text-[#fdf6e7] font-display text-base sm:text-lg shadow-lg border-2 border-[#e59819]">
+          <span id="total-entries-pill">0</span> Guesses
         </div>
       </div>
-    </div>
 
-    <!-- Roaming Colored Name Bubbles Arena -->
-    <div class="flex-1 flex flex-col relative">
-      <div id="empty-guests-state" class="flex-1 flex flex-col items-center justify-center text-center py-10 px-4 bg-[#f7e6c4]/55 rounded-3xl border-2 border-[#ead0a0]">
-        <div class="text-6xl mb-3">📱🫧🦃</div>
-        <h3 class="font-display text-3xl text-[#3e2212]">Waiting for First Guest!</h3>
-        <p class="text-lg text-[#3e2212]/75 max-w-lg mt-1">
-          Point your phone camera at the QR code above. Each guest's name pops in as a colored roaming bubble right here!
-        </p>
+      <!-- Corner QR Card (Bottom-Right) -->
+      <div id="corner-qr-box" class="absolute bottom-3 right-3 z-20 bg-white/95 p-2.5 rounded-2xl border-3 border-[#c84b1c] shadow-xl flex flex-col items-center text-center">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#c84b1c] mb-1">📱 Scan to Guess</span>
+        <div id="tv-qrcode-box" class="bg-white rounded-lg flex items-center justify-center min-w-[112px] min-h-[112px]"></div>
       </div>
 
-      <div id="bubble-arena" class="hidden"></div>
+      <!-- Subtle Empty Hint -->
+      <div id="empty-hint" class="absolute bottom-4 left-4 z-10 px-4 py-2 rounded-full bg-white/75 border border-[#ead0a0] text-sm font-bold text-[#3e2212]/75">
+        🫧 Scan QR to pop your name bubble on TV!
+      </div>
     </div>
   </div>
 
-  <!-- Admin QR Modal (Quick scan for Host Phone, then close) -->
+  <!-- Admin QR Modal -->
   <div id="admin-qr-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-[#3e2212] text-[#fdf6e7] rounded-3xl p-6 max-w-sm w-full border-4 border-[#e59819] shadow-2xl text-center">
       <h3 class="font-display text-2xl text-[#e59819]">🔐 Host Admin Remote</h3>
-      <p class="text-xs text-[#ead0a0] mt-1 mb-4">Scan on Host Phone to enter jar count &amp; trigger TV reveal privately.</p>
+      <p class="text-xs text-[#ead0a0] mt-1 mb-4">Scan on Host Phone to enter jar count &amp; trigger reveal.</p>
       <div class="bg-white p-3 rounded-2xl inline-block">
         <div id="admin-qrcode-box"></div>
       </div>
@@ -324,37 +239,32 @@
     <div id="reveal-countdown-stage" class="text-center my-auto">
       <p class="font-display text-2xl sm:text-4xl text-[#e59819] uppercase tracking-widest mb-4">Drumroll Please...</p>
       <div id="countdown-number" class="font-display text-8xl sm:text-[11rem] font-bold text-white drop-shadow-[0_10px_25px_rgba(229,152,25,0.6)] leading-none">3</div>
-      <p class="text-lg sm:text-2xl text-[#ead0a0] mt-6 font-semibold">Counting every last piece in the jar!</p>
     </div>
 
-    <div id="reveal-results-stage" class="hidden w-full max-w-5xl mx-auto flex flex-col gap-6 my-auto py-4">
-      <div class="bg-gradient-to-r from-[#9c330c] via-[#c84b1c] to-[#9c330c] rounded-3xl p-6 sm:p-8 text-center border-4 border-[#e59819] shadow-2xl">
-        <span class="inline-block px-4 py-1 rounded-full bg-black/30 text-[#e59819] font-extrabold text-xs sm:text-sm uppercase tracking-widest mb-2">
-          The Official Jar Count Is
+    <div id="reveal-results-stage" class="hidden w-full max-w-5xl mx-auto flex flex-col gap-5 my-auto py-2">
+      <div class="bg-gradient-to-r from-[#9c330c] via-[#c84b1c] to-[#9c330c] rounded-3xl p-5 sm:p-7 text-center border-4 border-[#e59819] shadow-2xl">
+        <span class="inline-block px-4 py-1 rounded-full bg-black/30 text-[#e59819] font-extrabold text-xs uppercase tracking-widest mb-1">
+          Official Jar Count
         </span>
-        <div id="rolling-count-display" class="font-display text-6xl sm:text-8xl md:text-9xl font-bold text-white tracking-tight drop-shadow-lg">0</div>
-        <p id="rule-applied-label" class="text-sm sm:text-base text-[#fdf6e7]/90 font-bold mt-2">Rule: Closest Overall</p>
+        <div id="rolling-count-display" class="font-display text-6xl sm:text-8xl font-bold text-white tracking-tight">0</div>
+        <p id="rule-applied-label" class="text-sm text-[#fdf6e7]/90 font-bold mt-1">Closest Overall</p>
       </div>
 
-      <div id="winner-spotlight-card" class="hidden bg-gradient-to-br from-[#fdf6e7] to-[#f7e6c4] text-[#3e2212] rounded-3xl p-6 sm:p-8 border-4 border-[#e59819] shadow-2xl text-center">
-        <div class="text-5xl sm:text-6xl trophy-anim inline-block mb-2">🏆</div>
-        <div class="inline-block px-4 py-1 rounded-full bg-[#2c5e3b] text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider mb-2">
-          Grand Prize Winner!
-        </div>
-        <h2 id="winner-name-display" class="font-display text-4xl sm:text-6xl font-bold text-[#c84b1c] break-words">Winner Name</h2>
-        <p id="winner-stats-display" class="text-lg sm:text-2xl font-extrabold text-[#3e2212] mt-2">Guessed 0</p>
+      <div id="winner-spotlight-card" class="hidden bg-gradient-to-br from-[#fdf6e7] to-[#f7e6c4] text-[#3e2212] rounded-3xl p-5 sm:p-7 border-4 border-[#e59819] shadow-2xl text-center">
+        <div class="text-5xl trophy-anim inline-block mb-1">🏆</div>
+        <h2 id="winner-name-display" class="font-display text-4xl sm:text-6xl font-bold text-[#c84b1c] break-words">Winner</h2>
+        <p id="winner-stats-display" class="text-lg sm:text-2xl font-extrabold text-[#3e2212] mt-1">Guessed 0</p>
       </div>
 
-      <div class="bg-[#fdf6e7]/10 border border-white/15 rounded-3xl p-4 sm:p-6">
-        <h3 class="font-display text-2xl sm:text-3xl text-[#e59819] mb-4">🏅 Official Guest Standings</h3>
-        <div id="leaderboard-list" class="flex flex-col gap-2.5 max-h-[36vh] overflow-y-auto pr-1"></div>
+      <div class="bg-[#fdf6e7]/10 border border-white/15 rounded-3xl p-4 sm:p-5">
+        <div id="leaderboard-list" class="flex flex-col gap-2 max-h-[32vh] overflow-y-auto pr-1"></div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-center gap-4 pt-2">
-        <button onclick="closeRevealOverlay()" class="px-6 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold text-base transition">
+      <div class="flex flex-wrap items-center justify-center gap-4">
+        <button onclick="closeRevealOverlay()" class="px-6 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold transition">
           ← Back to Bubbles
         </button>
-        <button onclick="runRevealAnimation()" class="px-6 py-3 rounded-2xl bg-[#e59819] hover:bg-[#f2a624] text-[#3e2212] font-extrabold text-base shadow-lg transition">
+        <button onclick="runRevealAnimation()" class="px-6 py-3 rounded-2xl bg-[#e59819] hover:bg-[#f2a624] text-[#3e2212] font-extrabold shadow-lg transition">
           🔁 Replay Reveal
         </button>
       </div>
@@ -398,26 +308,19 @@
       return u.toString();
     }
 
-    function getGuestUrl(code) {
-      return `${getBaseDirUrl()}guest.html?room=${code}`;
-    }
-
-    function getAdminUrl(code) {
-      return `${getBaseDirUrl()}admin.html?room=${code}`;
-    }
+    function getGuestUrl(code) { return `${getBaseDirUrl()}guest.html?room=${code}`; }
+    function getAdminUrl(code) { return `${getBaseDirUrl()}admin.html?room=${code}`; }
 
     function renderQrCodes(code) {
       document.getElementById('header-room-code').textContent = code;
-      document.getElementById('qr-room-code-text').textContent = code;
-
       const tvBox = document.getElementById('tv-qrcode-box');
       const adminBox = document.getElementById('admin-qrcode-box');
       if (tvBox && typeof QRCode !== 'undefined') {
         tvBox.innerHTML = '';
         new QRCode(tvBox, {
           text: getGuestUrl(code),
-          width: 132,
-          height: 132,
+          width: 112,
+          height: 112,
           colorDark: '#3e2212',
           colorLight: '#ffffff',
           correctLevel: QRCode.CorrectLevel.M
@@ -540,13 +443,12 @@
       toastTimer = setTimeout(() => {
         banner.classList.remove('opacity-100', 'translate-y-0');
         banner.classList.add('opacity-0', '-translate-y-4');
-      }, 3200);
+      }, 3000);
     }
 
     window.toggleSound = function () {
       soundEnabled = !soundEnabled;
       document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
-      document.getElementById('sound-label').textContent = soundEnabled ? 'Sound On' : 'Muted';
       if (soundEnabled) playChimeSound();
     };
 
@@ -571,7 +473,7 @@
       }
     };
 
-    // --- Roaming Colored Name Bubbles ---
+    // --- Roaming Colored Name Bubbles with Jar + QR Collision ---
     function hashString(str) {
       let h = 0;
       for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0;
@@ -579,19 +481,10 @@
     }
 
     function renderTvBubbles(st) {
-      const empty = document.getElementById('empty-guests-state');
       const arena = document.getElementById('bubble-arena');
+      const hint = document.getElementById('empty-hint');
       document.getElementById('total-entries-pill').textContent = st.guesses.length;
-      document.getElementById('tv-rule-pill').textContent =
-        st.rule === 'under' ? 'Closest Without Going Over' : 'Closest Overall Wins';
-
-      if (st.guesses.length === 0) {
-        empty.classList.remove('hidden');
-        arena.classList.add('hidden');
-      } else {
-        empty.classList.add('hidden');
-        arena.classList.remove('hidden');
-      }
+      if (hint) hint.classList.toggle('hidden', st.guesses.length > 0);
 
       const activeIds = new Set(st.guesses.map(g => g.id));
       for (const [id, bObj] of bubblePhysicsMap.entries()) {
@@ -601,9 +494,8 @@
         }
       }
 
-      const rect = arena.getBoundingClientRect();
-      const arenaW = Math.max(rect.width, 360);
-      const arenaH = Math.max(rect.height, 380);
+      const arenaW = arena.clientWidth || window.innerWidth;
+      const arenaH = arena.clientHeight || window.innerHeight;
       const avatars = ['🦃', '🥧', '🎃', '🌽', '🍂', '🦊', '🦉', '🌰'];
 
       st.guesses.forEach((entry, idx) => {
@@ -616,16 +508,23 @@
           arena.appendChild(el);
 
           const bW = el.offsetWidth || 140;
-          const bH = el.offsetHeight || 54;
+          const bH = el.offsetHeight || 52;
           const angle = Math.random() * Math.PI * 2;
-          const speed = 0.75 + Math.random() * 0.85;
+          const speed = 0.85 + Math.random() * 0.9;
+
+          // Spawn along outer edges away from center jar
+          const spawnLeft = Math.random() < 0.5;
+          const x = spawnLeft
+            ? 16 + Math.random() * Math.max(20, arenaW * 0.25 - bW)
+            : Math.max(16, arenaW * 0.72 + Math.random() * Math.max(20, arenaW * 0.25 - bW));
+          const y = 16 + Math.random() * Math.max(20, arenaH - bH - 32);
 
           bubblePhysicsMap.set(entry.id, {
             el,
             w: bW,
             h: bH,
-            x: Math.max(12, Math.random() * Math.max(20, arenaW - bW - 24)),
-            y: Math.max(12, Math.random() * Math.max(20, arenaH - bH - 24)),
+            x,
+            y,
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed
           });
@@ -640,26 +539,115 @@
       }
     }
 
+    function bounceOffRect(b, rx, ry, rw, rh) {
+      const cx = b.x + b.w / 2;
+      const cy = b.y + b.h / 2;
+      const closestX = Math.max(rx, Math.min(cx, rx + rw));
+      const closestY = Math.max(ry, Math.min(cy, ry + rh));
+      const dx = cx - closestX;
+      const dy = cy - closestY;
+      const halfW = b.w / 2;
+      const halfH = b.h / 2;
+
+      // AABB overlap check
+      if (
+        b.x < rx + rw &&
+        b.x + b.w > rx &&
+        b.y < ry + rh &&
+        b.y + b.h > ry
+      ) {
+        const overlapLeft = (b.x + b.w) - rx;
+        const overlapRight = (rx + rw) - b.x;
+        const overlapTop = (b.y + b.h) - ry;
+        const overlapBottom = (ry + rh) - b.y;
+        const minOverlap = Math.min(overlapLeft, overlapRight, overlapTop, overlapBottom);
+
+        if (minOverlap === overlapLeft) {
+          b.x = rx - b.w - 2;
+          b.vx = -Math.abs(b.vx);
+        } else if (minOverlap === overlapRight) {
+          b.x = rx + rw + 2;
+          b.vx = Math.abs(b.vx);
+        } else if (minOverlap === overlapTop) {
+          b.y = ry - b.h - 2;
+          b.vy = -Math.abs(b.vy);
+        } else {
+          b.y = ry + rh + 2;
+          b.vy = Math.abs(b.vy);
+        }
+      }
+    }
+
     function stepBubbles() {
       const arena = document.getElementById('bubble-arena');
-      if (!arena || arena.classList.contains('hidden') || bubblePhysicsMap.size === 0) {
+      if (!arena || bubblePhysicsMap.size === 0) {
         bubbleAnimId = null;
         return;
       }
 
-      const arenaW = arena.clientWidth || 640;
-      const arenaH = arena.clientHeight || 380;
+      const arenaRect = arena.getBoundingClientRect();
+      const arenaW = arenaRect.width || 640;
+      const arenaH = arenaRect.height || 400;
+
+      // Center Jar obstacle (circular/elliptical bounce)
+      const jarEl = document.getElementById('center-jar-box');
+      const jarRect = jarEl ? jarEl.getBoundingClientRect() : null;
+      const jarCx = jarRect ? (jarRect.left - arenaRect.left + jarRect.width / 2) : arenaW / 2;
+      const jarCy = jarRect ? (jarRect.top - arenaRect.top + jarRect.height / 2) : arenaH / 2;
+      const jarR = jarRect ? Math.max(jarRect.width, jarRect.height) * 0.54 : 110;
+
+      // Corner QR obstacle (rect bounce)
+      const qrEl = document.getElementById('corner-qr-box');
+      const qrRect = qrEl ? qrEl.getBoundingClientRect() : null;
+      const qrBox = qrRect ? {
+        x: qrRect.left - arenaRect.left - 8,
+        y: qrRect.top - arenaRect.top - 8,
+        w: qrRect.width + 16,
+        h: qrRect.height + 16
+      } : null;
+
       const list = Array.from(bubblePhysicsMap.values());
 
       for (const b of list) {
         b.x += b.vx;
         b.y += b.vy;
+
+        // 1. Arena walls
         if (b.x <= 8) { b.x = 8; b.vx = Math.abs(b.vx); }
         else if (b.x + b.w >= arenaW - 8) { b.x = Math.max(8, arenaW - b.w - 8); b.vx = -Math.abs(b.vx); }
         if (b.y <= 8) { b.y = 8; b.vy = Math.abs(b.vy); }
         else if (b.y + b.h >= arenaH - 8) { b.y = Math.max(8, arenaH - b.h - 8); b.vy = -Math.abs(b.vy); }
+
+        // 2. Hit Center Jar & bounce away
+        const bx = b.x + b.w / 2;
+        const by = b.y + b.h / 2;
+        const dx = bx - jarCx;
+        const dy = by - jarCy;
+        const dist = Math.hypot(dx, dy) || 1;
+        const bubbleR = Math.max(b.w, b.h) * 0.48;
+        const minDist = jarR + bubbleR;
+
+        if (dist < minDist) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const push = minDist - dist + 2;
+          b.x += nx * push;
+          b.y += ny * push;
+
+          const dot = b.vx * nx + b.vy * ny;
+          if (dot < 0) {
+            b.vx -= 2 * dot * nx;
+            b.vy -= 2 * dot * ny;
+          }
+        }
+
+        // 3. Hit Corner QR & bounce away
+        if (qrBox) {
+          bounceOffRect(b, qrBox.x, qrBox.y, qrBox.w, qrBox.h);
+        }
       }
 
+      // 4. Bubble-to-bubble separation
       for (let i = 0; i < list.length; i++) {
         for (let j = i + 1; j < list.length; j++) {
           const a = list[i];
@@ -669,7 +657,7 @@
           const dist = Math.hypot(dx, dy) || 1;
           const minDist = (Math.max(a.w, a.h) + Math.max(b.w, b.h)) * 0.46;
           if (dist < minDist) {
-            const overlap = (minDist - dist) * 0.08;
+            const overlap = (minDist - dist) * 0.1;
             const nx = dx / dist;
             const ny = dy / dist;
             a.x -= nx * overlap; a.y -= ny * overlap;
@@ -774,7 +762,7 @@
         const isWinner = idx === 0;
         const badgeText = item.absDiff === 0 ? '🎯 EXACT MATCH!' : item.busted ? `+${item.diff.toLocaleString()} (Over)` : item.diff > 0 ? `+${item.diff.toLocaleString()} over` : `${item.diff.toLocaleString()} under`;
         return `
-          <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl ${isWinner ? 'bg-[#e59819] text-[#3e2212] font-extrabold shadow-lg' : 'bg-white/10 text-[#fdf6e7]'}">
+          <div class="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl ${isWinner ? 'bg-[#e59819] text-[#3e2212] font-extrabold shadow-lg' : 'bg-white/10 text-[#fdf6e7]'}">
             <div class="flex items-center gap-3 min-w-0">
               <span class="w-8 h-8 rounded-full flex items-center justify-center font-display text-lg shrink-0 ${isWinner ? 'bg-[#3e2212] text-[#e59819]' : 'bg-white/15 text-white'}">${isWinner ? '🏆' : idx + 1}</span>
               <span class="font-bold text-lg sm:text-xl truncate">${ThanksgivingSync.escapeHtml(item.name)}</span>
@@ -795,7 +783,7 @@
       document.getElementById('reveal-overlay').classList.add('hidden');
     };
 
-    // --- Confetti & Floating Leaves ---
+    // --- Confetti ---
     const confettiCanvas = document.getElementById('confetti-canvas');
     const cCtx = confettiCanvas.getContext('2d');
     let confettiParticles = [];
@@ -846,25 +834,9 @@
       confettiAnimId = confettiParticles.length > 0 ? requestAnimationFrame(animateConfetti) : null;
     }
 
-    function spawnFloatingLeaves() {
-      const container = document.getElementById('leaf-container');
-      const leaves = ['🍁', '🍂', '🍃', '🎃', '🌰'];
-      for (let i = 0; i < 12; i++) {
-        const el = document.createElement('div');
-        el.className = 'falling-leaf';
-        el.textContent = leaves[i % leaves.length];
-        el.style.left = `${Math.random() * 98}vw`;
-        el.style.animationDuration = `${11 + Math.random() * 12}s`;
-        el.style.animationDelay = `${-Math.random() * 18}s`;
-        el.style.fontSize = `${1.2 + Math.random() * 1.1}rem`;
-        container.appendChild(el);
-      }
-    }
-
     // --- Boot TV Sync ---
     syncUrl(initialRoom);
     renderQrCodes(initialRoom);
-    spawnFloatingLeaves();
 
     const sync = ThanksgivingSync.createRoomSync({
       role: 'tv',

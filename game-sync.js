@@ -48,6 +48,8 @@
     const onNewGuess = options.onNewGuess || (() => {});
     const onRevealTrigger = options.onRevealTrigger || (() => {});
     const onStatusChange = options.onStatusChange || (() => {});
+    const onClear = options.onClear || (() => {});
+    const onDelete = options.onDelete || (() => {});
 
     const clientId = `tg-${role}-${Math.random().toString(36).slice(2, 9)}`;
     let brokerIndex = 0;
@@ -169,10 +171,12 @@
         state.guesses = state.guesses.filter(g => g.id !== payload.id);
         saveLocal();
         onStateChange(state);
+        onDelete(payload.id);
       } else if (type === 'clear') {
         state.guesses = [];
         saveLocal();
         onStateChange(state);
+        onClear();
       } else if (type === 'meta' && payload) {
         applyMeta(payload, true);
       } else if (type === 'sync-req') {

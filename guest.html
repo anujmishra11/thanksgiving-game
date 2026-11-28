@@ -250,12 +250,16 @@
           : 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
       },
       onStateChange(st) {
-        // If TV/Admin cleared all guesses, sync local list too
-        if (st.guesses.length === 0 && loadMyEntries().length > 0 && st.revealed === false) {
-          saveMyEntries([]);
-          renderMyEntries();
-        }
         updateRevealCard(st);
+      },
+      onDelete(deletedId) {
+        const updated = loadMyEntries().filter(item => item.id !== deletedId);
+        saveMyEntries(updated);
+        renderMyEntries();
+      },
+      onClear() {
+        saveMyEntries([]);
+        renderMyEntries();
       },
       onRevealTrigger(st) {
         updateRevealCard(st);

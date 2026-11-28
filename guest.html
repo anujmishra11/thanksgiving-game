@@ -40,6 +40,12 @@
         How many are in the jar? Enter your <strong>Name &amp; Guess</strong> — your number stays secret until the TV reveal!
       </p>
 
+      <!-- Secret Quirky Whisper (Random per visit) -->
+      <div id="secret-whisper-box" class="mt-3 p-3 rounded-2xl bg-[#3e2212] text-[#fdf6e7] border-2 border-[#e59819] shadow-md text-xs sm:text-sm font-bold flex items-center gap-2 text-left">
+        <span class="text-xl shrink-0">🧙‍♂️</span>
+        <span id="secret-whisper-text"></span>
+      </div>
+
       <form onsubmit="submitGuestForm(event)" class="mt-5 flex flex-col gap-4 text-left">
         <div>
           <label for="guest-name" class="block font-extrabold text-[#3e2212] text-base mb-1.5">1. Your Name</label>
@@ -60,7 +66,7 @@
             inputmode="numeric"
             pattern="[0-9]*"
             id="guest-guess"
-            placeholder="e.g., 145"
+            placeholder="e.g., 75"
             min="1"
             max="999999"
             required
@@ -117,6 +123,16 @@
     const MAX_PER_DEVICE = 3;
     const MY_KEY = `tg_my_entries_${roomCode}`;
     document.getElementById('guest-room-code').textContent = roomCode;
+
+    const SECRET_WHISPERS = [
+      'Ssh!! Just telling you… it is less than a hundred 😉',
+      "Since you came to me, the Great Wizard — let me help: it's between 50 and 100 😉",
+      "It's more than 50. You are welcome, of course! 😉",
+      'Psst! Between us… definitely bigger than a dozen, smaller than a century 😉',
+      'VIP Turkey Whisper: somewhere north of 50, south of triple digits 😉'
+    ];
+    document.getElementById('secret-whisper-text').textContent =
+      SECRET_WHISPERS[Math.floor(Math.random() * SECRET_WHISPERS.length)];
 
     function loadMyEntries() {
       try {

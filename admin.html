@@ -246,6 +246,10 @@
       const name = nameEl.value.trim();
       const guess = parseInt(guessEl.value, 10);
       if (!name || isNaN(guess) || guess <= 0) return;
+      if (sync.isNameTaken(name)) {
+        showToast(`"${name}" already taken! Add last initial.`, '⚠️');
+        return;
+      }
       sync.submitGuess(name, guess, 'admin');
       nameEl.value = '';
       guessEl.value = '';

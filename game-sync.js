@@ -156,7 +156,9 @@
       const { type, payload } = env;
 
       if (type === 'guess' && payload && payload.id) {
-        if (!state.guesses.some(g => g.id === payload.id)) {
+        const dupId = state.guesses.some(g => g.id === payload.id);
+        const dupName = payload.name && state.guesses.some(g => g.name.trim().toLowerCase() === payload.name.trim().toLowerCase());
+        if (!dupId && !dupName) {
           state.guesses.unshift(payload);
           state.guesses.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
           saveLocal();
@@ -283,6 +285,10 @@
         publish('guess', entry);
         onStateChange(state);
         return entry;
+      },
+      isNameTaken(name) {
+        const clean = String(name || '').trim().toLowerCase();
+        return state.guesses.some(g => g.name.trim().toLowerCase() === clean);
       },
       deleteGuess(id) {
         state.guesses = state.guesses.filter(g => g.id !== id);

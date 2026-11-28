@@ -68,7 +68,9 @@
           />
         </div>
 
-        <button type="submit" id="submit-btn" class="mt-2 w-full py-4 rounded-2xl bg-gradient-to-r from-[#c84b1c] to-[#e59819] hover:brightness-105 active:scale-98 text-white font-display text-2xl tracking-wide shadow-xl transition">
+        <div id="guest-error" class="hidden p-3 rounded-xl bg-red-100 border border-red-300 text-red-800 text-sm font-bold text-center"></div>
+
+        <button type="submit" id="submit-btn" class="mt-2 w-full py-4 rounded-2xl bg-gradient-to-r from-[#c84b1c] to-[#e59819] hover:brightness-105 active:scale-98 text-white font-display text-2xl tracking-wide shadow-xl transition disabled:opacity-50 disabled:cursor-not-allowed">
           Lock In My Guess! 🔒
         </button>
       </form>
@@ -93,9 +95,18 @@
         <p class="text-base mt-1 font-extrabold text-amber-300" id="reveal-winner">Winner: ---</p>
       </div>
 
-      <button onclick="resetForm()" class="px-5 py-2.5 rounded-xl bg-[#f7e6c4] hover:bg-[#ead0a0] text-[#3e2212] font-bold text-sm transition">
+      <button id="another-guest-btn" onclick="resetForm()" class="px-5 py-2.5 rounded-xl bg-[#f7e6c4] hover:bg-[#ead0a0] text-[#3e2212] font-bold text-sm transition">
         ➕ Submit Another Guest (Kids / Family)
       </button>
+    </div>
+
+    <!-- Entries Submitted From This Phone (Max 4, Removable) -->
+    <div id="my-entries-section" class="hidden mt-5 pt-4 border-t-2 border-[#ead0a0] text-left">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-[#3e2212]/75">Your Phone Entries</span>
+        <span id="my-entries-count" class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-[#3e2212] text-[#e59819]">0 / 4</span>
+      </div>
+      <div id="my-entries-list" class="flex flex-col gap-2"></div>
     </div>
   </div>
 
@@ -103,7 +114,67 @@
     const urlParams = new URLSearchParams(window.location.search);
     const paramRoom = (urlParams.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
     const roomCode = paramRoom || 'DEMO';
+    const MAX_PER_DEVICE = 4;
+    const MY_KEY = `tg_my_entries_${roomCode}`;
     document.getElementById('guest-room-code').textContent = roomCode;
+
+    function loadMyEntries() {
+      try {
+        const raw = localStorage.getItem(MY_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) { return []; }
+    }
+
+    function saveMyEntries(list) {
+      try { localStorage.setItem(MY_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+
+    function showGuestError(msg) {
+      const errEl = document.getElementById('guest-error');
+      errEl.textContent = msg;
+      errEl.classList.remove('hidden');
+    }
+
+    function clearGuestError() {
+      document.getElementById('guest-error').classList.add('hidden');
+    }
+
+    function renderMyEntries() {
+      const list = loadMyEntries();
+      const sec = document.getElementById('my-entries-section');
+      const countEl = document.getElementById('my-entries-count');
+      const listEl = document.getElementById('my-entries-list');
+      const submitBtn = document.getElementById('submit-btn');
+      const anotherBtn = document.getElementById('another-guest-btn');
+
+      countEl.textContent = `${list.length} / ${MAX_PER_DEVICE}`;
+
+      if (list.length === 0) {
+        sec.classList.add('hidden');
+      } else {
+        sec.classList.remove('hidden');
+        listEl.innerHTML = list.map(item => `
+          <div class="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-[#ead0a0] text-sm">
+            <div class="truncate">
+              <strong class="text-[#3e2212]">${ThanksgivingSync.escapeHtml(item.name)}</strong>
+              <span class="text-[#c84b1c] font-extrabold ml-1.5">#${Number(item.guess).toLocaleString()}</span>
+            </div>
+            <button onclick="removeMyEntry('${item.id}')" class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 font-bold text-xs shrink-0">
+              ✕ Remove
+            </button>
+          </div>
+        `).join('');
+      }
+
+      const atLimit = list.length >= MAX_PER_DEVICE;
+      submitBtn.disabled = atLimit;
+      if (atLimit) {
+        showGuestError(`Max ${MAX_PER_DEVICE} guesses per phone reached. Remove one below to change.`);
+      } else {
+        clearGuestError();
+      }
+      if (anotherBtn) anotherBtn.classList.toggle('hidden', atLimit);
+    }
 
     function updateRevealCard(st) {
       const card = document.getElementById('live-reveal-card');
@@ -120,13 +191,29 @@
 
     window.submitGuestForm = function (e) {
       e.preventDefault();
+      clearGuestError();
+      const myEntries = loadMyEntries();
+      if (myEntries.length >= MAX_PER_DEVICE) {
+        showGuestError(`Max ${MAX_PER_DEVICE} guesses per phone reached. Remove one below first.`);
+        return;
+      }
+
       const nameEl = document.getElementById('guest-name');
       const guessEl = document.getElementById('guest-guess');
       const name = nameEl.value.trim();
       const guess = parseInt(guessEl.value, 10);
       if (!name || isNaN(guess) || guess <= 0) return;
 
-      sync.submitGuess(name, guess, 'phone');
+      if (sync.isNameTaken(name)) {
+        showGuestError(`"${name}" is already taken! Add a last initial (e.g., ${name} S).`);
+        return;
+      }
+
+      const entry = sync.submitGuess(name, guess, 'phone');
+      myEntries.unshift({ id: entry.id, name: entry.name, guess: entry.guess });
+      saveMyEntries(myEntries);
+      renderMyEntries();
+
       document.getElementById('guest-form-container').classList.add('hidden');
       document.getElementById('confirmed-title').textContent = `You're in, ${name}!`;
       document.getElementById('locked-number').textContent = guess.toLocaleString();
@@ -136,11 +223,23 @@
       updateRevealCard(sync.state);
     };
 
+    window.removeMyEntry = function (id) {
+      sync.deleteGuess(id);
+      const updated = loadMyEntries().filter(item => item.id !== id);
+      saveMyEntries(updated);
+      renderMyEntries();
+      if (updated.length < MAX_PER_DEVICE) {
+        resetForm();
+      }
+    };
+
     window.resetForm = function () {
       document.getElementById('guest-confirmation').classList.add('hidden');
       document.getElementById('guest-form-container').classList.remove('hidden');
       document.getElementById('guest-name').focus();
     };
+
+    renderMyEntries();
 
     const sync = ThanksgivingSync.createRoomSync({
       role: 'guest',
@@ -151,6 +250,11 @@
           : 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
       },
       onStateChange(st) {
+        // If TV/Admin cleared all guesses, sync local list too
+        if (st.guesses.length === 0 && loadMyEntries().length > 0 && st.revealed === false) {
+          saveMyEntries([]);
+          renderMyEntries();
+        }
         updateRevealCard(st);
       },
       onRevealTrigger(st) {

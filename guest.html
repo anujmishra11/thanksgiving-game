@@ -100,11 +100,11 @@
       </button>
     </div>
 
-    <!-- Entries Submitted From This Phone (Max 4, Removable) -->
+    <!-- Entries Submitted From This Phone (Max 3, Removable) -->
     <div id="my-entries-section" class="hidden mt-5 pt-4 border-t-2 border-[#ead0a0] text-left">
       <div class="flex items-center justify-between mb-2">
         <span class="text-xs font-extrabold uppercase tracking-wider text-[#3e2212]/75">Your Phone Entries</span>
-        <span id="my-entries-count" class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-[#3e2212] text-[#e59819]">0 / 4</span>
+        <span id="my-entries-count" class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-[#3e2212] text-[#e59819]">0 / 3</span>
       </div>
       <div id="my-entries-list" class="flex flex-col gap-2"></div>
     </div>
@@ -114,7 +114,7 @@
     const urlParams = new URLSearchParams(window.location.search);
     const paramRoom = (urlParams.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
     const roomCode = paramRoom || 'DEMO';
-    const MAX_PER_DEVICE = 4;
+    const MAX_PER_DEVICE = 3;
     const MY_KEY = `tg_my_entries_${roomCode}`;
     document.getElementById('guest-room-code').textContent = roomCode;
 

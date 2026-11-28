@@ -1,0 +1,2413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gobble, Guess &amp; Win! — Thanksgiving Jar Guessing Game</title>
+  <!-- Google Fonts for festive display & crisp TV legibility -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- QRCode.js for crisp scannable TV QR code generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- MQTT.js for zero-setup real-time sync over WiFi & Internet (GitHub Pages compatible) -->
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    :root {
+      --parchment-light: #fdf6e7;
+      --parchment-mid: #f7e6c4;
+      --parchment-dark: #ead0a0;
+      --rust-orange: #c84b1c;
+      --rust-deep: #9c330c;
+      --amber-gold: #e59819;
+      --forest-green: #2c5e3b;
+      --bark-brown: #3e2212;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--parchment-light);
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(229, 152, 25, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(200, 75, 28, 0.14) 0%, transparent 48%),
+        repeating-linear-gradient(45deg, rgba(62, 34, 18, 0.02) 0px, rgba(62, 34, 18, 0.02) 2px, transparent 2px, transparent 8px);
+      color: var(--bark-brown);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Fredoka', cursive, sans-serif;
+    }
+
+    /* Decorative Autumn Frame Border */
+    .tv-frame {
+      border: 8px solid var(--rust-orange);
+      box-shadow:
+        inset 0 0 0 4px var(--amber-gold),
+        0 20px 50px rgba(62, 34, 18, 0.18);
+    }
+
+    /* Floating Autumn Leaves Layer */
+    .leaf-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .falling-leaf {
+      position: absolute;
+      top: -60px;
+      font-size: 1.75rem;
+      opacity: 0.45;
+      animation: fallAndSway linear infinite;
+    }
+
+    @keyframes fallAndSway {
+      0% {
+        transform: translateY(-60px) translateX(0px) rotate(0deg);
+        opacity: 0;
+      }
+      10% {
+        opacity: 0.5;
+      }
+      50% {
+        transform: translateY(50vh) translateX(35px) rotate(180deg);
+      }
+      90% {
+        opacity: 0.45;
+      }
+      100% {
+        transform: translateY(108vh) translateX(-25px) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    /* Interactive Jar Animations */
+    @keyframes jarWiggle {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      15% { transform: rotate(-7deg) scale(1.06); }
+      30% { transform: rotate(7deg) scale(1.08); }
+      45% { transform: rotate(-5deg) scale(1.06); }
+      60% { transform: rotate(5deg) scale(1.04); }
+      75% { transform: rotate(-2deg) scale(1.02); }
+    }
+
+    .jar-shake {
+      animation: jarWiggle 0.75s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .jar-idle {
+      animation: gentleFloat 4s ease-in-out infinite;
+    }
+
+    /* Card Pop-in Animation */
+    @keyframes popIn {
+      0% {
+        opacity: 0;
+        transform: scale(0.75) translateY(14px);
+      }
+      70% {
+        transform: scale(1.04) translateY(-2px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .guest-card-enter {
+      animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Countdown Pulse */
+    @keyframes countBeat {
+      0% { transform: scale(0.4); opacity: 0; }
+      40% { transform: scale(1.18); opacity: 1; }
+      80% { transform: scale(0.95); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .countdown-digit {
+      animation: countBeat 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Trophy Bounce */
+    @keyframes trophyCelebrate {
+      0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+      25% { transform: translateY(-10px) rotate(-6deg) scale(1.08); }
+      50% { transform: translateY(0) rotate(0deg) scale(1); }
+      75% { transform: translateY(-8px) rotate(6deg) scale(1.08); }
+    }
+
+    .trophy-anim {
+      animation: trophyCelebrate 1.8s ease-in-out infinite;
+    }
+
+    /* Custom Scrollbar for Guest Grid */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(62, 34, 18, 0.06);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(200, 75, 28, 0.45);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(200, 75, 28, 0.7);
+    }
+
+    /* Confetti Canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    /* Roaming Colored Name Bubbles */
+    #bubble-arena {
+      position: relative;
+      width: 100%;
+      min-height: 360px;
+      height: 46vh;
+      max-height: 540px;
+      overflow: hidden;
+      border-radius: 1.5rem;
+      background:
+        radial-gradient(circle at 20% 25%, rgba(229, 152, 25, 0.18), transparent 45%),
+        radial-gradient(circle at 80% 75%, rgba(200, 75, 28, 0.14), transparent 45%),
+        rgba(253, 246, 231, 0.72);
+      border: 2px solid #ead0a0;
+      box-shadow: inset 0 4px 20px rgba(62, 34, 18, 0.06);
+    }
+
+    .guest-bubble {
+      position: absolute;
+      top: 0;
+      left: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border-radius: 9999px;
+      padding: 0.65rem 1.05rem;
+      color: #ffffff;
+      font-weight: 800;
+      user-select: none;
+      box-shadow:
+        inset 0 4px 10px rgba(255, 255, 255, 0.35),
+        inset 0 -6px 12px rgba(0, 0, 0, 0.18),
+        0 10px 22px rgba(62, 34, 18, 0.18);
+      border: 3px solid rgba(255, 255, 255, 0.55);
+      will-change: transform;
+      transition: box-shadow 0.2s ease;
+    }
+
+    .guest-bubble:hover {
+      z-index: 20;
+      box-shadow:
+        inset 0 4px 10px rgba(255, 255, 255, 0.45),
+        0 14px 28px rgba(62, 34, 18, 0.28);
+    }
+
+    .guest-bubble .bubble-delete {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #3e2212;
+      color: #fff;
+      font-size: 11px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border: 2px solid #fff;
+    }
+
+    .guest-bubble:hover .bubble-delete {
+      display: flex;
+    }
+
+    @keyframes bubbleSpawn {
+      0% { opacity: 0; scale: 0.2; }
+      70% { opacity: 1; scale: 1.12; }
+      100% { opacity: 1; scale: 1; }
+    }
+
+    .bubble-pop {
+      animation: bubbleSpawn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-4 md:p-6">
+  <!-- Floating Autumn Leaves Background -->
+  <div class="leaf-container" id="leaf-container" aria-hidden="true"></div>
+
+  <!-- Celebration Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast Notification Container (Replaces alert/confirm) -->
+  <div id="toast-banner" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-4">
+    <div id="toast-message" class="bg-[#3e2212] text-[#fdf6e7] px-6 py-3 rounded-full shadow-2xl font-bold text-base sm:text-lg border-2 border-[#e59819] flex items-center gap-2">
+      <span>🍂</span>
+      <span id="toast-text">Notification</span>
+    </div>
+  </div>
+
+  <!-- Main TV Stage Container -->
+  <div class="relative z-10 max-w-7xl mx-auto bg-[#fdf6e7]/95 backdrop-blur-sm rounded-3xl tv-frame p-4 sm:p-6 md:p-8 flex flex-col gap-6 min-h-[92vh]">
+
+    <!-- Top Navigation & Utility Bar -->
+    <header id="main-app-header" class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#ead0a0] pb-4">
+      <!-- Mode Switcher Tabs & Room Indicator -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div id="mode-switcher-group" class="flex items-center bg-[#f7e6c4] p-1.5 rounded-2xl border border-[#ead0a0] shadow-inner">
+          <button id="tab-tv-mode" onclick="switchMode('tv')" class="px-4 py-2 rounded-xl font-bold text-sm sm:text-base transition-all bg-[#c84b1c] text-white shadow-md flex items-center gap-2">
+            <span>📺</span>
+            <span>TV Stage View</span>
+          </button>
+          <button id="tab-guest-mode" onclick="switchMode('guest')" class="px-4 py-2 rounded-xl font-bold text-sm sm:text-base transition-all text-[#3e2212] hover:bg-[#ead0a0]/50 flex items-center gap-2">
+            <span>📱</span>
+            <span>Guest Phone View</span>
+          </button>
+        </div>
+
+        <!-- Live Room Code & Sync Status Pill -->
+        <div class="flex items-center gap-2 bg-[#f7e6c4] px-3.5 py-2 rounded-2xl border border-[#ead0a0]">
+          <span id="sync-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" title="Connecting to Live Party Sync..."></span>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-[#3e2212]/70">Room:</span>
+          <span id="header-room-code" class="font-display text-lg font-bold text-[#c84b1c] tracking-widest">----</span>
+        </div>
+      </div>
+
+      <!-- Right Action Controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Sound Effects Toggle -->
+        <button id="sound-toggle-btn" onclick="toggleSound()" class="px-3.5 py-2.5 rounded-2xl bg-[#f7e6c4] hover:bg-[#ead0a0] text-[#3e2212] font-bold text-sm sm:text-base border border-[#ead0a0] shadow-sm transition flex items-center gap-2" title="Toggle Game Sound Effects">
+          <span id="sound-icon">🔊</span>
+          <span id="sound-label" class="hidden sm:inline">Sound On</span>
+        </button>
+
+        <!-- Secret Host Controls Toggle (Hidden when locked in Guest Phone mode) -->
+        <button id="host-drawer-btn" onclick="toggleHostDrawer()" class="px-4 py-2.5 rounded-2xl bg-[#2c5e3b] hover:bg-[#22492d] text-white font-bold text-sm sm:text-base shadow-md transition flex items-center gap-2">
+          <span>🔐</span>
+          <span>Host Controls</span>
+          <span id="actual-count-badge" class="hidden ml-1 px-2 py-0.5 text-xs bg-amber-400 text-[#3e2212] rounded-full font-extrabold">SET</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible Secret Host Control Drawer -->
+    <section id="host-drawer" class="hidden bg-[#3e2212] text-[#fdf6e7] rounded-2xl p-5 sm:p-6 shadow-2xl border-2 border-[#e59819] transition-all">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-white/15">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🦃</span>
+          <div>
+            <h2 class="font-display text-xl sm:text-2xl text-[#e59819] tracking-wide">Secret Host Control Panel</h2>
+            <p class="text-xs sm:text-sm text-[#ead0a0]">Set the real jar count privately before hitting Reveal Winner on the TV.</p>
+          </div>
+        </div>
+        <button onclick="toggleHostDrawer()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-bold">
+          Close ✕
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- 1. Actual Jar Count Input with Eye Toggle -->
+        <div class="bg-black/25 p-4 rounded-2xl border border-white/10">
+          <label for="actual-count-input" class="block text-sm font-bold text-[#e59819] mb-1.5">
+            1. Actual Count in Jar
+          </label>
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1">
+              <input
+                type="password"
+                inputmode="numeric"
+                id="actual-count-input"
+                placeholder="Enter exact count..."
+                oninput="saveActualCount(this.value)"
+                class="w-full bg-[#fdf6e7] text-[#3e2212] font-extrabold text-xl px-4 py-2.5 rounded-xl focus:outline-none focus:ring-4 focus:ring-[#e59819]"
+              />
+              <button type="button" onclick="toggleActualVisibility()" id="eye-toggle-btn" class="absolute right-3 top-1/2 -translate-y-1/2 text-lg text-[#3e2212]/70 hover:text-[#3e2212]" title="Show or Hide Number">
+                👁️
+              </button>
+            </div>
+          </div>
+          <p id="actual-status-text" class="text-xs text-[#ead0a0] mt-2">
+            Status: <span class="text-amber-300 font-bold">Not set yet</span>
+          </p>
+        </div>
+
+        <!-- 2. Winning Rule Selector -->
+        <div class="bg-black/25 p-4 rounded-2xl border border-white/10">
+          <label for="rule-select" class="block text-sm font-bold text-[#e59819] mb-1.5">
+            2. Winning Tie-Breaker Rule
+          </label>
+          <select id="rule-select" onchange="saveGameRule(this.value)" class="w-full bg-[#fdf6e7] text-[#3e2212] font-bold text-base px-3.5 py-3 rounded-xl focus:outline-none focus:ring-4 focus:ring-[#e59819]">
+            <option value="closest">Closest Overall (Over or Under)</option>
+            <option value="under">Closest Without Going Over (Price is Right)</option>
+          </select>
+          <p class="text-xs text-[#ead0a0] mt-2">
+            Determines how the #1 Grand Prize Winner is ranked.
+          </p>
+        </div>
+
+        <!-- 3. Host Privacy, Remote Admin & Reset Actions -->
+        <div class="bg-black/25 p-4 rounded-2xl border border-white/10 flex flex-col justify-between gap-3">
+          <div>
+            <span class="block text-sm font-bold text-[#e59819] mb-1.5">3. Party &amp; Remote Admin Controls</span>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="togglePeekGuesses()" id="peek-guesses-btn" class="flex-1 px-3 py-2 rounded-xl bg-[#2c5e3b] hover:bg-[#367348] text-white font-bold text-xs sm:text-sm transition">
+                👀 Peek Guesses: OFF
+              </button>
+              <button onclick="requestClearAll()" id="clear-all-btn" class="px-3 py-2 rounded-xl bg-red-700 hover:bg-red-600 text-white font-bold text-xs sm:text-sm transition">
+                🗑️ Clear Guesses
+              </button>
+              <button onclick="copyAdminRemoteLink()" class="w-full px-3 py-2 rounded-xl bg-[#e59819] hover:bg-[#f2a624] text-[#3e2212] font-extrabold text-xs sm:text-sm transition">
+                📱 Copy Remote Admin Phone Link
+              </button>
+              <button onclick="toggleAdminQrPreview()" class="w-full px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-[#fdf6e7] font-bold text-xs transition">
+                📷 Show/Hide Admin QR Code
+              </button>
+              <div id="admin-qr-wrapper" class="hidden w-full flex flex-col items-center bg-white p-2.5 rounded-xl mt-1">
+                <div id="admin-qrcode-box"></div>
+                <span class="text-[11px] font-bold text-[#3e2212] mt-1">Scan on Host Phone Only (Private)</span>
+              </div>
+              <button onclick="createNewPartyRoom()" class="w-full px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-[#fdf6e7] font-bold text-xs sm:text-sm transition">
+                🔄 Generate New Room &amp; QR Code
+              </button>
+            </div>
+          </div>
+          <p id="sync-mode-caption" class="text-xs text-[#ead0a0]">
+            Connecting to live WiFi &amp; Internet sync...
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 1: TV STAGE VIEW (Main Living Room Display)
+    ========================================================== -->
+    <main id="tv-stage-view" class="flex-1 flex flex-col gap-6">
+      <!-- Festive Hero Banner with Animated Jar & Scannable QR Code -->
+      <div class="bg-gradient-to-br from-[#f7e6c4] via-[#fdf6e7] to-[#f4dcb0] rounded-3xl p-5 sm:p-7 border-2 border-[#ead0a0] shadow-md flex flex-col xl:flex-row items-center justify-between gap-6">
+        <!-- Left Title & Catchy Phrase -->
+        <div class="text-center xl:text-left flex-1">
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#c84b1c]/15 text-[#9c330c] font-extrabold text-xs sm:text-sm uppercase tracking-wider mb-2">
+            <span>🍂 Thanksgiving Family Raffle 🍂</span>
+          </div>
+          <h1 class="font-display text-4xl sm:text-5xl md:text-6xl font-bold text-[#c84b1c] drop-shadow-sm leading-tight">
+            GOBBLE, GUESS &amp; WIN!
+          </h1>
+          <p class="text-lg sm:text-xl md:text-2xl font-extrabold text-[#3e2212] mt-1">
+            The Great Thanksgiving Jar Guessing Game
+          </p>
+          <div class="mt-3 inline-flex items-center gap-2 bg-[#2c5e3b] text-white px-5 py-2 rounded-2xl font-bold text-sm sm:text-base shadow">
+            <span>🏆</span>
+            <span>ONLY 1 WINNER TAKES ALL — GRAND PRIZE UP FOR GRABS!</span>
+          </div>
+        </div>
+
+        <!-- Center/Right: Scannable Phone QR Card + Animated Jar + Reveal CTA -->
+        <div class="flex flex-wrap sm:flex-nowrap items-center justify-center gap-5 sm:gap-6">
+          <!-- Crisp High-Contrast QR Code Card for Phones -->
+          <div class="bg-white p-3.5 sm:p-4 rounded-3xl border-4 border-[#c84b1c] shadow-xl flex flex-col items-center text-center max-w-[220px]">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#c84b1c] mb-1.5">
+              📱 Scan to Guess on Phone
+            </span>
+            <div id="tv-qrcode-box" class="p-2 bg-white rounded-xl border border-[#ead0a0] flex items-center justify-center min-w-[144px] min-h-[144px]">
+              <!-- QR Code injected via QRCode.js -->
+            </div>
+            <div class="mt-2 flex items-center gap-1.5">
+              <span class="text-xs font-bold text-[#3e2212]/70">ROOM:</span>
+              <span id="qr-room-code-text" class="font-display text-lg font-bold text-[#3e2212] tracking-widest">----</span>
+            </div>
+            <button onclick="copyGuestInviteLink()" class="mt-1.5 w-full px-3 py-1.5 rounded-xl bg-[#f7e6c4] hover:bg-[#ead0a0] text-[#3e2212] font-extrabold text-xs transition flex items-center justify-center gap-1">
+              <span>📋</span>
+              <span>Copy Guest Link</span>
+            </button>
+          </div>
+
+          <!-- Interactive SVG Dice & Candy Jar -->
+          <div id="hero-jar-wrapper" onclick="triggerJarShake()" class="relative cursor-pointer select-none jar-idle group" title="Click to shake the jar!">
+            <div class="w-32 h-40 sm:w-36 sm:h-44 flex items-center justify-center relative">
+              <!-- Glow ring -->
+              <div class="absolute inset-2 rounded-full bg-amber-300/30 blur-xl group-hover:bg-amber-400/50 transition"></div>
+              <!-- Custom SVG Jar filled with colorful dice & autumn candies -->
+              <svg viewBox="0 0 180 220" class="w-full h-full drop-shadow-xl relative z-10">
+                <!-- Jar Lid -->
+                <rect x="46" y="10" width="88" height="14" rx="6" fill="#d99b4e" stroke="#3e2212" stroke-width="4" />
+                <rect x="42" y="22" width="96" height="14" rx="6" fill="#e8b468" stroke="#3e2212" stroke-width="4" />
+                <!-- Jar Glass Body -->
+                <path d="M48 36 L132 36 C148 44 154 58 154 78 L154 182 C154 198 142 208 124 208 L56 208 C38 208 26 198 26 182 L26 78 C26 58 32 44 48 36 Z" fill="#dff4fa" fill-opacity="0.78" stroke="#3e2212" stroke-width="4.5" />
+                <!-- Colorful Dice & Candy Shapes Inside Jar -->
+                <!-- Bottom row -->
+                <rect x="36" y="166" width="28" height="28" rx="6" transform="rotate(-10 50 180)" fill="#e63946" stroke="#3e2212" stroke-width="3" />
+                <circle cx="45" cy="175" r="2.5" fill="#fff" /><circle cx="55" cy="185" r="2.5" fill="#fff" />
+                <rect x="68" y="170" width="28" height="28" rx="6" transform="rotate(8 82 184)" fill="#f4a261" stroke="#3e2212" stroke-width="3" />
+                <circle cx="82" cy="184" r="3" fill="#3e2212" />
+                <rect x="102" y="167" width="30" height="30" rx="6" transform="rotate(-6 117 182)" fill="#2a9d8f" stroke="#3e2212" stroke-width="3" />
+                <circle cx="111" cy="176" r="2.5" fill="#fff" /><circle cx="123" cy="176" r="2.5" fill="#fff" /><circle cx="117" cy="188" r="2.5" fill="#fff" />
+                <!-- Second row -->
+                <rect x="34" y="134" width="28" height="28" rx="6" transform="rotate(12 48 148)" fill="#e9c46a" stroke="#3e2212" stroke-width="3" />
+                <circle cx="43" cy="143" r="2.5" fill="#3e2212" /><circle cx="53" cy="153" r="2.5" fill="#3e2212" />
+                <rect x="65" y="136" width="30" height="30" rx="6" transform="rotate(-8 80 151)" fill="#8338ec" stroke="#3e2212" stroke-width="3" />
+                <circle cx="74" cy="145" r="2.5" fill="#fff" /><circle cx="86" cy="157" r="2.5" fill="#fff" /><circle cx="80" cy="151" r="2.5" fill="#fff" />
+                <rect x="99" y="135" width="29" height="29" rx="6" transform="rotate(14 113 149)" fill="#ff6b35" stroke="#3e2212" stroke-width="3" />
+                <circle cx="113" cy="149" r="3" fill="#fff" />
+                <circle cx="136" cy="154" r="12" fill="#e63946" stroke="#3e2212" stroke-width="3" />
+                <!-- Third row -->
+                <rect x="42" y="102" width="28" height="28" rx="6" transform="rotate(-14 56 116)" fill="#3a86ff" stroke="#3e2212" stroke-width="3" />
+                <circle cx="51" cy="111" r="2.5" fill="#fff" /><circle cx="61" cy="121" r="2.5" fill="#fff" />
+                <rect x="74" y="103" width="28" height="28" rx="6" transform="rotate(6 88 117)" fill="#ffbe0b" stroke="#3e2212" stroke-width="3" />
+                <circle cx="82" cy="111" r="2.3" fill="#3e2212" /><circle cx="94" cy="111" r="2.3" fill="#3e2212" /><circle cx="82" cy="123" r="2.3" fill="#3e2212" /><circle cx="94" cy="123" r="2.3" fill="#3e2212" />
+                <rect x="106" y="104" width="28" height="28" rx="6" transform="rotate(-9 120 118)" fill="#fb5607" stroke="#3e2212" stroke-width="3" />
+                <circle cx="120" cy="118" r="2.8" fill="#fff" />
+                <!-- Top row -->
+                <rect x="52" y="72" width="26" height="26" rx="6" transform="rotate(9 65 85)" fill="#06d6a0" stroke="#3e2212" stroke-width="3" />
+                <circle cx="65" cy="85" r="2.5" fill="#3e2212" />
+                <rect x="85" y="74" width="27" height="27" rx="6" transform="rotate(-11 98 87)" fill="#ef476f" stroke="#3e2212" stroke-width="3" />
+                <circle cx="93" cy="82" r="2.3" fill="#fff" /><circle cx="103" cy="92" r="2.3" fill="#fff" />
+                <circle cx="124" cy="88" r="11" fill="#ffbe0b" stroke="#3e2212" stroke-width="3" />
+                <!-- Question Mark Tag hanging on jar -->
+                <g transform="translate(90, 128)">
+                  <circle cx="0" cy="0" r="22" fill="#fdf6e7" stroke="#c84b1c" stroke-width="4" />
+                  <text x="0" y="9" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="28" fill="#c84b1c">?</text>
+                </g>
+                <!-- Glass Highlights -->
+                <path d="M38 66 L38 175" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.65" />
+                <path d="M142 75 L142 120" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.45" />
+              </svg>
+            </div>
+            <div class="text-center -mt-1">
+              <span class="inline-block px-3 py-0.5 rounded-full bg-[#3e2212] text-[#fdf6e7] text-xs font-bold shadow">
+                <span id="total-entries-pill">0</span> Guesses In!
+              </span>
+            </div>
+          </div>
+
+          <!-- Big Reveal Trigger Button -->
+          <div class="flex flex-col items-center gap-2">
+            <button onclick="startRevealSequence()" id="reveal-btn" class="px-6 py-5 rounded-3xl bg-gradient-to-b from-[#e59819] to-[#c84b1c] hover:from-[#f0a829] hover:to-[#d95624] active:scale-95 text-white font-display text-2xl sm:text-3xl tracking-wide shadow-xl border-b-4 border-[#7c2506] transition transform flex items-center gap-2.5 text-center">
+              <span>🎉</span>
+              <span>REVEAL WINNER!</span>
+            </button>
+            <span class="text-xs font-bold text-[#3e2212]/70">Ready for the TV drumroll?</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Manual Entry Bar (For Young Kids or Grandparents Without Phones) -->
+      <div class="bg-[#2c5e3b] text-white rounded-3xl p-4 sm:p-5 shadow-lg border-2 border-[#1f442a]">
+        <form onsubmit="handleQuickSubmit(event, 'tv')" class="flex flex-col md:flex-row items-stretch md:items-center gap-3">
+          <div class="flex items-center gap-2 md:pr-2">
+            <span class="text-2xl">✍️</span>
+            <div>
+              <h2 class="font-display text-lg sm:text-xl leading-tight">Quick Manual Entry</h2>
+              <p class="text-xs text-emerald-100">For kids or guests without phones</p>
+            </div>
+          </div>
+
+          <input
+            type="text"
+            id="tv-name-input"
+            placeholder="Guest Name (e.g., Aunt Sarah)"
+            maxlength="28"
+            required
+            class="flex-1 bg-[#fdf6e7] text-[#3e2212] placeholder-[#3e2212]/50 font-bold text-base sm:text-lg px-4 py-3 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#e59819]"
+          />
+
+          <input
+            type="number"
+            inputmode="numeric"
+            id="tv-guess-input"
+            placeholder="Your Guess (#)"
+            min="1"
+            max="999999"
+            required
+            class="w-full md:w-44 bg-[#fdf6e7] text-[#3e2212] placeholder-[#3e2212]/50 font-extrabold text-base sm:text-lg px-4 py-3 rounded-2xl focus:outline-none focus:ring-4 focus:ring-[#e59819]"
+          />
+
+          <button type="submit" class="px-6 py-3 rounded-2xl bg-[#e59819] hover:bg-[#f2a624] active:scale-95 text-[#3e2212] font-extrabold text-base sm:text-lg shadow-md transition flex items-center justify-center gap-2 whitespace-nowrap">
+            <span>Lock In Guess</span>
+            <span>🔒</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Live Guest Ticker / Roaming Bubbles Arena -->
+      <div class="flex-1 flex flex-col bg-[#f7e6c4]/65 rounded-3xl p-4 sm:p-6 border-2 border-[#ead0a0]">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="flex items-center gap-2">
+            <span class="text-2xl">🎟️</span>
+            <h2 class="font-display text-2xl sm:text-3xl text-[#3e2212]">
+              Locked-In Guests (<span id="guest-count-header">0</span>)
+            </h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <div id="peek-banner" class="hidden px-3 py-1 rounded-full bg-amber-200 text-[#3e2212] text-xs font-extrabold border border-amber-400">
+              👀 Host Peek Active — Guesses Visible
+            </div>
+            <div class="flex items-center bg-[#ead0a0]/60 p-1 rounded-xl border border-[#ead0a0]">
+              <button id="view-bubbles-btn" onclick="setTvGuestDisplay('bubbles')" class="px-3 py-1 rounded-lg text-xs font-extrabold bg-[#c84b1c] text-white shadow-sm transition">
+                🫧 Bubbles
+              </button>
+              <button id="view-cards-btn" onclick="setTvGuestDisplay('cards')" class="px-3 py-1 rounded-lg text-xs font-extrabold text-[#3e2212] hover:bg-white/50 transition">
+                📋 Cards
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-guests-state" class="flex-1 flex flex-col items-center justify-center text-center py-10 px-4">
+          <div class="text-5xl mb-3">📱🦃🍂</div>
+          <h3 class="font-display text-2xl text-[#3e2212]">Scan the QR Code to Join!</h3>
+          <p class="text-base text-[#3e2212]/80 max-w-md mt-1">
+            Point your phone camera at the QR code above—or enter a <strong>Name &amp; Guess</strong> in the quick bar—to appear as a roaming bubble on the TV!
+          </p>
+        </div>
+
+        <!-- Roaming Colored Name Bubbles Arena (Default TV View) -->
+        <div id="bubble-arena" class="hidden">
+          <!-- Roaming bubbles injected and animated via JS -->
+        </div>
+
+        <!-- Responsive TV Grid of Guest Cards -->
+        <div id="guest-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </main>
+
+    <!-- =========================================================
+         VIEW 2: GUEST MOBILE VIEW (QR Code Landing & Phone Entry)
+    ========================================================== -->
+    <section id="guest-kiosk-view" class="hidden flex-1 flex flex-col items-center justify-center py-4 px-2">
+      <div class="w-full max-w-md bg-gradient-to-b from-[#f7e6c4] to-[#fdf6e7] rounded-3xl p-6 sm:p-8 border-4 border-[#c84b1c] shadow-2xl text-center">
+        <!-- Room Badge -->
+        <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-[#3e2212] text-[#e59819] font-extrabold text-xs uppercase tracking-widest mb-3">
+          <span>🦃 Party Room:</span>
+          <span id="guest-view-room-code" class="text-white">----</span>
+        </div>
+
+        <div class="text-5xl mb-2">🏺🎲🍬</div>
+        <h2 class="font-display text-3xl sm:text-4xl text-[#c84b1c] font-bold">
+          Gobble, Guess &amp; Win!
+        </h2>
+
+        <!-- Guest Entry Form Container -->
+        <div id="guest-form-container">
+          <p class="text-sm sm:text-base text-[#3e2212]/85 font-semibold mt-2">
+            How many are in the jar? Enter your <strong>Name &amp; Guess</strong> below—your number stays secret until the TV reveal!
+          </p>
+
+          <form onsubmit="handleQuickSubmit(event, 'kiosk')" class="mt-5 flex flex-col gap-4 text-left">
+            <div>
+              <label for="kiosk-name-input" class="block font-extrabold text-[#3e2212] text-base mb-1.5">
+                1. Your Name
+              </label>
+              <input
+                type="text"
+                id="kiosk-name-input"
+                placeholder="e.g., Aunt Maya or Leo"
+                maxlength="28"
+                required
+                class="w-full bg-white text-[#3e2212] font-bold text-lg px-4 py-3.5 rounded-2xl border-2 border-[#ead0a0] focus:outline-none focus:border-[#c84b1c] focus:ring-4 focus:ring-[#c84b1c]/20"
+              />
+            </div>
+
+            <div>
+              <label for="kiosk-guess-input" class="block font-extrabold text-[#3e2212] text-base mb-1.5">
+                2. Your Jar Guess
+              </label>
+              <input
+                type="number"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                id="kiosk-guess-input"
+                placeholder="e.g., 145"
+                min="1"
+                max="999999"
+                required
+                class="w-full bg-white text-[#3e2212] font-extrabold text-2xl px-4 py-3.5 rounded-2xl border-2 border-[#ead0a0] focus:outline-none focus:border-[#c84b1c] focus:ring-4 focus:ring-[#c84b1c]/20"
+              />
+            </div>
+
+            <button type="submit" id="kiosk-submit-btn" class="mt-2 w-full py-4 rounded-2xl bg-gradient-to-r from-[#c84b1c] to-[#e59819] hover:brightness-105 active:scale-98 text-white font-display text-2xl tracking-wide shadow-xl transition">
+              Lock In My Guess! 🔒
+            </button>
+          </form>
+        </div>
+
+        <!-- Guest Submitted Confirmation & Live TV Reveal Mirror -->
+        <div id="kiosk-confirmation" class="hidden mt-5 flex flex-col items-center gap-4">
+          <div class="w-full p-5 rounded-2xl bg-[#2c5e3b] text-white shadow-lg border-2 border-emerald-300/30">
+            <div class="text-4xl mb-2">🎉✅</div>
+            <h3 id="guest-confirmed-title" class="font-display text-2xl sm:text-3xl text-[#e59819]">
+              You're In!
+            </h3>
+            <p id="guest-confirmed-subtitle" class="text-sm sm:text-base text-emerald-50 font-semibold mt-1">
+              Watch the TV screen for the big reveal!
+            </p>
+            <div class="mt-3 inline-block px-4 py-1.5 rounded-xl bg-black/25 text-amber-200 font-extrabold text-sm">
+              Your Locked Guess: <span id="guest-locked-number">---</span>
+            </div>
+          </div>
+
+          <!-- Live Phone Reveal Card (Updates automatically when host triggers TV reveal!) -->
+          <div id="guest-live-reveal-card" class="hidden w-full p-5 rounded-2xl bg-[#3e2212] text-[#fdf6e7] border-2 border-[#e59819] shadow-xl">
+            <span class="text-xs font-extrabold uppercase tracking-widest text-[#e59819]">🏆 Live TV Reveal Results</span>
+            <p class="text-sm mt-1">Official Jar Count: <strong id="guest-reveal-actual" class="text-xl text-white">---</strong></p>
+            <p class="text-base mt-1 font-extrabold text-amber-300" id="guest-reveal-winner">Winner: ---</p>
+          </div>
+
+          <button onclick="resetGuestPhoneForm()" class="px-5 py-2.5 rounded-xl bg-[#f7e6c4] hover:bg-[#ead0a0] text-[#3e2212] font-bold text-sm transition">
+            ➕ Submit Another Guest (Kids / Family)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 3: REMOTE ADMIN PHONE VIEW (?mode=admin)
+    ========================================================== -->
+    <section id="admin-mobile-view" class="hidden flex-1 flex flex-col items-center justify-start py-2 px-1 sm:px-4">
+      <div class="w-full max-w-lg bg-[#3e2212] text-[#fdf6e7] rounded-3xl p-5 sm:p-7 border-4 border-[#e59819] shadow-2xl flex flex-col gap-5">
+        <div class="flex items-center justify-between gap-2 border-b border-white/15 pb-3">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#e59819] text-[#3e2212] font-extrabold text-xs uppercase tracking-wider">
+              🔐 Remote Admin • Room <span id="admin-view-room-code">----</span>
+            </span>
+            <h2 class="font-display text-2xl sm:text-3xl text-white mt-1.5">Host Control Phone</h2>
+          </div>
+          <div class="text-right">
+            <div class="text-xs text-[#ead0a0] font-bold">Guests In</div>
+            <div id="admin-guest-count" class="font-display text-3xl text-[#e59819]">0</div>
+          </div>
+        </div>
+
+        <!-- 1. Private Official Jar Count -->
+        <div class="bg-black/30 p-4 rounded-2xl border border-white/10">
+          <label for="admin-actual-count-input" class="block text-sm font-bold text-[#e59819] mb-1.5">
+            1. Official Jar Count (Secret)
+          </label>
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1">
+              <input
+                type="password"
+                inputmode="numeric"
+                id="admin-actual-count-input"
+                placeholder="Enter exact count..."
+                min="1"
+                oninput="saveActualCount(this.value)"
+                class="w-full bg-[#fdf6e7] text-[#3e2212] font-extrabold text-xl px-4 py-3 rounded-xl focus:outline-none focus:ring-4 focus:ring-[#e59819]"
+              />
+              <button type="button" onclick="toggleAdminActualVisibility()" id="admin-eye-toggle-btn" class="absolute right-3 top-1/2 -translate-y-1/2 text-lg text-[#3e2212]/70 hover:text-[#3e2212]">
+                👁️
+              </button>
+            </div>
+          </div>
+          <p id="admin-actual-status-text" class="text-xs text-[#ead0a0] mt-2">
+            Status: <span class="text-amber-300 font-bold">Not set yet</span>
+          </p>
+        </div>
+
+        <!-- 2. Rule Selection -->
+        <div class="bg-black/30 p-4 rounded-2xl border border-white/10">
+          <label for="admin-rule-select" class="block text-sm font-bold text-[#e59819] mb-1.5">
+            2. Winning Rule
+          </label>
+          <select id="admin-rule-select" onchange="saveGameRule(this.value)" class="w-full bg-[#fdf6e7] text-[#3e2212] font-bold text-base px-3.5 py-3 rounded-xl focus:outline-none focus:ring-4 focus:ring-[#e59819]">
+            <option value="closest">Closest Overall (Over or Under)</option>
+            <option value="under">Closest Without Going Over</option>
+          </select>
+        </div>
+
+        <!-- 3. Trigger TV Reveal -->
+        <button onclick="triggerRemoteRevealOnTv()" class="w-full py-4 rounded-2xl bg-gradient-to-b from-[#e59819] to-[#c84b1c] hover:brightness-105 active:scale-98 text-white font-display text-2xl tracking-wide shadow-xl border-b-4 border-[#7c2506] transition">
+          🎉 REVEAL WINNER ON TV!
+        </button>
+
+        <!-- 4. Live Guest List on Admin Phone -->
+        <div class="bg-black/25 p-4 rounded-2xl border border-white/10 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sm font-bold text-[#e59819]">Live Submitted Guesses</span>
+            <button onclick="toggleAdminPeek()" id="admin-peek-btn" class="px-3 py-1 rounded-lg bg-[#2c5e3b] text-white text-xs font-bold">
+              👀 Show Numbers
+            </button>
+          </div>
+          <div id="admin-guesses-list" class="flex flex-col gap-2 max-h-60 overflow-y-auto pr-1 text-sm">
+            <div class="text-[#ead0a0]/70 text-xs italic">Waiting for guests to submit...</div>
+          </div>
+          <div class="flex gap-2 pt-2 border-t border-white/10">
+            <button onclick="resetForNextRound()" class="flex-1 py-2.5 rounded-xl bg-[#2c5e3b] hover:bg-[#37754a] text-white font-bold text-xs sm:text-sm transition">
+              🦃 New Round
+            </button>
+            <button onclick="requestClearAllAdmin()" id="admin-clear-btn" class="px-4 py-2.5 rounded-xl bg-red-700 hover:bg-red-600 text-white font-bold text-xs sm:text-sm transition">
+              🗑️ Clear All
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- =========================================================
+       DRAMATIC FULL-SCREEN TV REVEAL OVERLAY
+  ========================================================== -->
+  <div id="reveal-overlay" class="hidden fixed inset-0 z-40 bg-[#241208]/95 backdrop-blur-md text-[#fdf6e7] overflow-y-auto p-4 sm:p-8 flex flex-col items-center justify-center">
+
+    <!-- Phase A: 3... 2... 1... Countdown Stage -->
+    <div id="reveal-countdown-stage" class="text-center my-auto">
+      <p class="font-display text-2xl sm:text-4xl text-[#e59819] uppercase tracking-widest mb-4">
+        Drumroll Please...
+      </p>
+      <div id="countdown-number" class="font-display text-8xl sm:text-[11rem] font-bold text-white drop-shadow-[0_10px_25px_rgba(229,152,25,0.6)] leading-none">
+        3
+      </div>
+      <p class="text-lg sm:text-2xl text-[#ead0a0] mt-6 font-semibold">
+        Counting every last piece in the jar!
+      </p>
+    </div>
+
+    <!-- Phase B: Slot-Machine Rolling Count & Final Winner Leaderboard -->
+    <div id="reveal-results-stage" class="hidden w-full max-w-5xl mx-auto flex flex-col gap-6 my-auto py-4">
+      <!-- Top Jar Count Banner -->
+      <div class="bg-gradient-to-r from-[#9c330c] via-[#c84b1c] to-[#9c330c] rounded-3xl p-6 sm:p-8 text-center border-4 border-[#e59819] shadow-2xl">
+        <span class="inline-block px-4 py-1 rounded-full bg-black/30 text-[#e59819] font-extrabold text-xs sm:text-sm uppercase tracking-widest mb-2">
+          The Official Jar Count Is
+        </span>
+        <div id="rolling-count-display" class="font-display text-6xl sm:text-8xl md:text-9xl font-bold text-white tracking-tight drop-shadow-lg">
+          0
+        </div>
+        <p id="rule-applied-label" class="text-sm sm:text-base text-[#fdf6e7]/90 font-bold mt-2">
+          Rule: Closest Overall (Over or Under)
+        </p>
+      </div>
+
+      <!-- Grand Prize Winner Spotlight Card -->
+      <div id="winner-spotlight-card" class="hidden bg-gradient-to-br from-[#fdf6e7] to-[#f7e6c4] text-[#3e2212] rounded-3xl p-6 sm:p-8 border-4 border-[#e59819] shadow-2xl text-center relative overflow-hidden">
+        <div class="text-5xl sm:text-6xl trophy-anim inline-block mb-2">🏆</div>
+        <div class="inline-block px-4 py-1 rounded-full bg-[#2c5e3b] text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider mb-2">
+          Grand Prize Winner — Takes All!
+        </div>
+        <h2 id="winner-name-display" class="font-display text-4xl sm:text-6xl font-bold text-[#c84b1c] break-words">
+          Winner Name
+        </h2>
+        <p id="winner-stats-display" class="text-lg sm:text-2xl font-extrabold text-[#3e2212] mt-2">
+          Guessed 120 (Only 2 away!)
+        </p>
+      </div>
+
+      <!-- Full Ranked Leaderboard -->
+      <div class="bg-[#fdf6e7]/10 border border-white/15 rounded-3xl p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h3 class="font-display text-2xl sm:text-3xl text-[#e59819]">
+            🏅 Official Guest Standings
+          </h3>
+          <span class="text-xs sm:text-sm text-[#ead0a0]">Ranked closest to furthest</span>
+        </div>
+
+        <div id="leaderboard-list" class="flex flex-col gap-2.5 max-h-[38vh] overflow-y-auto pr-1">
+          <!-- Ranked rows injected via JS -->
+        </div>
+      </div>
+
+      <!-- Bottom Reveal Controls -->
+      <div class="flex flex-wrap items-center justify-center gap-4 pt-2">
+        <button onclick="closeRevealOverlay()" class="px-6 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold text-base sm:text-lg transition">
+          ← Back to Board
+        </button>
+        <button onclick="replayRevealAnimation()" class="px-6 py-3.5 rounded-2xl bg-[#e59819] hover:bg-[#f2a624] text-[#3e2212] font-extrabold text-base sm:text-lg shadow-lg transition">
+          🔁 Replay Reveal
+        </button>
+        <button onclick="resetForNextRound()" class="px-6 py-3.5 rounded-2xl bg-[#2c5e3b] hover:bg-[#37754a] text-white font-bold text-base sm:text-lg shadow-lg transition">
+          🦃 Play Another Round
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       ZERO-SETUP REAL-TIME MULTIPLAYER & GAME ENGINE (MQTT + BC)
+  ========================================================== -->
+  <script>
+    // --- URL Parameters & Room Code Setup ---
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramRoom = (urlParams.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    const paramMode = urlParams.get('mode'); // 'guest' | 'admin' | null (tv)
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 4; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
+    }
+
+    // --- Application State ---
+    let state = {
+      roomCode: paramRoom || generateRoomCode(),
+      isLockedGuestMode: paramMode === 'guest',
+      isLockedAdminMode: paramMode === 'admin',
+      tvGuestDisplay: 'bubbles', // 'bubbles' | 'cards'
+      guesses: [],
+      actualCount: null,
+      rule: 'closest', // 'closest' | 'under'
+      revealed: false,
+      revealTriggeredAt: 0,
+      lastHandledRevealAt: 0,
+      soundEnabled: true,
+      peekGuesses: false,
+      adminPeekGuesses: false,
+      actualVisible: false,
+      adminActualVisible: false,
+      clearConfirmPending: false,
+      clearConfirmTimeout: null,
+      adminClearPending: false,
+      adminClearTimeout: null,
+      mqttReady: false,
+      clientId: 'tg-' + Math.random().toString(36).slice(2, 10),
+      lastGuestSubmission: null
+    };
+
+    // Real-time transport handles
+    let mqttClient = null;
+    let bcChannel = null;
+    const MQTT_BROKERS = [
+      'wss://broker.emqx.io:8084/mqtt',
+      'wss://broker.hivemq.com:8884/mqtt'
+    ];
+    let brokerIndex = 0;
+
+    function getTopicBase(roomCode) {
+      return `anujmishra11/thanksgiving-jar/v1/${roomCode}`;
+    }
+
+    function saveLocalRoomState() {
+      if (state.isLockedGuestMode) return;
+      try {
+        localStorage.setItem(
+          `tg_room_${state.roomCode}`,
+          JSON.stringify({
+            guesses: state.guesses,
+            actualCount: state.actualCount,
+            rule: state.rule,
+            revealed: state.revealed,
+            revealTriggeredAt: state.revealTriggeredAt
+          })
+        );
+      } catch (e) {}
+    }
+
+    function loadLocalRoomState() {
+      if (state.isLockedGuestMode) return;
+      try {
+        const raw = localStorage.getItem(`tg_room_${state.roomCode}`);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (Array.isArray(saved.guesses)) state.guesses = saved.guesses;
+        if (typeof saved.actualCount === 'number' && saved.actualCount > 0) state.actualCount = saved.actualCount;
+        if (saved.rule) state.rule = saved.rule;
+        if (typeof saved.revealed === 'boolean') state.revealed = saved.revealed;
+        if (typeof saved.revealTriggeredAt === 'number') {
+          state.revealTriggeredAt = saved.revealTriggeredAt;
+          state.lastHandledRevealAt = saved.revealTriggeredAt;
+        }
+      } catch (e) {}
+    }
+
+    // Ensure TV URL reflects the active room code without reloading
+    function syncUrlRoomParam() {
+      try {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.set('room', state.roomCode);
+        if (state.isLockedGuestMode) {
+          nextUrl.searchParams.set('mode', 'guest');
+        } else if (state.isLockedAdminMode) {
+          nextUrl.searchParams.set('mode', 'admin');
+        }
+        window.history.replaceState({}, '', nextUrl.toString());
+      } catch (e) {}
+    }
+
+    // --- Web Audio API Synthesizer (No External Sound Files Required) ---
+    let audioCtx = null;
+
+    function getAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playChimeSound() {
+      if (!state.soundEnabled) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+
+        gain.gain.setValueAtTime(0.001, now + idx * 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.06 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.06 + 0.35);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.06);
+        osc.stop(now + idx * 0.06 + 0.38);
+      });
+    }
+
+    function playDrumTick(pitch = 160) {
+      if (!state.soundEnabled) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(pitch, now);
+      osc.frequency.exponentialRampToValueAtTime(55, now + 0.14);
+
+      gain.gain.setValueAtTime(0.32, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    }
+
+    function playSlotTick() {
+      if (!state.soundEnabled) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(420, now);
+
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.04);
+    }
+
+    function playVictoryFanfare() {
+      if (!state.soundEnabled) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const chord = [
+        { freq: 523.25, time: 0, dur: 0.25 },
+        { freq: 659.25, time: 0.12, dur: 0.25 },
+        { freq: 783.99, time: 0.24, dur: 0.25 },
+        { freq: 1046.5, time: 0.38, dur: 0.85 },
+        { freq: 783.99, time: 0.38, dur: 0.85 },
+        { freq: 659.25, time: 0.38, dur: 0.85 }
+      ];
+
+      chord.forEach(item => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(item.freq, now + item.time);
+
+        gain.gain.setValueAtTime(0.001, now + item.time);
+        gain.gain.exponentialRampToValueAtTime(0.22, now + item.time + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + item.time + item.dur);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + item.time);
+        osc.stop(now + item.time + item.dur + 0.05);
+      });
+    }
+
+    // --- QR Code Generator & Guest / Admin Link Copy ---
+    function getGuestJoinUrl() {
+      const joinUrl = new URL(window.location.href);
+      joinUrl.searchParams.set('room', state.roomCode);
+      joinUrl.searchParams.set('mode', 'guest');
+      return joinUrl.toString();
+    }
+
+    function getAdminRemoteUrl() {
+      const adminUrl = new URL(window.location.href);
+      adminUrl.searchParams.set('room', state.roomCode);
+      adminUrl.searchParams.set('mode', 'admin');
+      return adminUrl.toString();
+    }
+
+    function renderTvQrCode() {
+      const qrContainer = document.getElementById('tv-qrcode-box');
+      const adminQrContainer = document.getElementById('admin-qrcode-box');
+      const headerRoomEl = document.getElementById('header-room-code');
+      const qrRoomTextEl = document.getElementById('qr-room-code-text');
+      const guestRoomEl = document.getElementById('guest-view-room-code');
+      const adminRoomEl = document.getElementById('admin-view-room-code');
+
+      if (headerRoomEl) headerRoomEl.textContent = state.roomCode;
+      if (qrRoomTextEl) qrRoomTextEl.textContent = state.roomCode;
+      if (guestRoomEl) guestRoomEl.textContent = state.roomCode;
+      if (adminRoomEl) adminRoomEl.textContent = state.roomCode;
+
+      if (qrContainer) {
+        qrContainer.innerHTML = '';
+        const guestUrl = getGuestJoinUrl();
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(qrContainer, {
+            text: guestUrl,
+            width: 140,
+            height: 140,
+            colorDark: '#3e2212',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } else {
+          qrContainer.innerHTML = `<div class="text-xs font-bold text-[#3e2212] p-2">Room: ${state.roomCode}</div>`;
+        }
+      }
+
+      if (adminQrContainer) {
+        adminQrContainer.innerHTML = '';
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(adminQrContainer, {
+            text: getAdminRemoteUrl(),
+            width: 128,
+            height: 128,
+            colorDark: '#3e2212',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        }
+      }
+    }
+
+    function copyTextFallback(text, successMsg, fallbackMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          () => showToast(successMsg, '📋'),
+          () => showToast(fallbackMsg, '📱')
+        );
+        return;
+      }
+      const tempInput = document.createElement('input');
+      tempInput.value = text;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, '📋');
+      } catch (err) {
+        showToast(fallbackMsg, '📱');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    window.copyGuestInviteLink = function () {
+      copyTextFallback(
+        getGuestJoinUrl(),
+        `Guest link for Room ${state.roomCode} copied!`,
+        `Share Room Code: ${state.roomCode}`
+      );
+    };
+
+    window.copyAdminRemoteLink = function () {
+      copyTextFallback(
+        getAdminRemoteUrl(),
+        `Private Admin Phone link copied!`,
+        `Admin URL ready for Room ${state.roomCode}`
+      );
+    };
+
+    window.toggleAdminQrPreview = function () {
+      const wrap = document.getElementById('admin-qr-wrapper');
+      if (wrap) wrap.classList.toggle('hidden');
+    };
+
+    // --- Zero-Setup Real-Time Sync (MQTT over WSS + BroadcastChannel) ---
+    function publishRoomEvent(eventType, payload = {}) {
+      const envelope = {
+        type: eventType,
+        sender: state.clientId,
+        roomCode: state.roomCode,
+        payload,
+        sentAt: Date.now()
+      };
+
+      if (bcChannel) {
+        try {
+          bcChannel.postMessage(envelope);
+        } catch (e) {}
+      }
+
+      if (mqttClient && mqttClient.connected) {
+        try {
+          const topic = `${getTopicBase(state.roomCode)}/${eventType}`;
+          const retain = eventType === 'meta';
+          mqttClient.publish(topic, JSON.stringify(envelope), { qos: 0, retain });
+        } catch (e) {
+          console.warn('MQTT publish error:', e);
+        }
+      }
+    }
+
+    function handleIncomingEnvelope(envelope) {
+      if (!envelope || envelope.sender === state.clientId) return;
+      if (envelope.roomCode && envelope.roomCode !== state.roomCode) return;
+
+      const { type, payload } = envelope;
+
+      if (type === 'guess' && payload && payload.id) {
+        const exists = state.guesses.some(g => g.id === payload.id);
+        if (!exists) {
+          state.guesses.unshift(payload);
+          state.guesses.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+          saveLocalRoomState();
+          renderGuestGrid();
+
+          if (!state.isLockedGuestMode && !state.isLockedAdminMode) {
+            playChimeSound();
+            triggerJarShake();
+            fireMiniConfetti();
+            showToast(`${payload.name} just joined!`, '🫧');
+          }
+          if (state.revealed && state.actualCount) {
+            updateGuestPhoneRevealCard();
+          }
+        }
+      } else if (type === 'delete' && payload && payload.id) {
+        state.guesses = state.guesses.filter(g => g.id !== payload.id);
+        saveLocalRoomState();
+        renderGuestGrid();
+      } else if (type === 'clear') {
+        state.guesses = [];
+        saveLocalRoomState();
+        renderGuestGrid();
+      } else if (type === 'meta' && payload) {
+        applyRoomMetaPatch(payload, true);
+      } else if (type === 'sync-req') {
+        if (!state.isLockedGuestMode) {
+          publishRoomEvent('sync-res', {
+            guesses: state.guesses,
+            actualCount: state.actualCount,
+            rule: state.rule,
+            revealed: state.revealed,
+            revealTriggeredAt: state.revealTriggeredAt
+          });
+        }
+      } else if (type === 'sync-res' && payload) {
+        if (Array.isArray(payload.guesses)) {
+          const existingIds = new Set(state.guesses.map(g => g.id));
+          let added = false;
+          payload.guesses.forEach(g => {
+            if (g && g.id && !existingIds.has(g.id)) {
+              state.guesses.push(g);
+              existingIds.add(g.id);
+              added = true;
+            }
+          });
+          if (added) {
+            state.guesses.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+            saveLocalRoomState();
+            renderGuestGrid();
+          }
+        }
+        applyRoomMetaPatch(payload, false);
+      }
+    }
+
+    function applyRoomMetaPatch(data, allowRemoteReveal) {
+      if (typeof data.actualCount === 'number' && data.actualCount > 0) {
+        state.actualCount = data.actualCount;
+        const tvInput = document.getElementById('actual-count-input');
+        const adminInput = document.getElementById('admin-actual-count-input');
+        if (tvInput && document.activeElement !== tvInput) tvInput.value = data.actualCount;
+        if (adminInput && document.activeElement !== adminInput) adminInput.value = data.actualCount;
+      } else if (data.actualCount === null) {
+        state.actualCount = null;
+        const tvInput = document.getElementById('actual-count-input');
+        const adminInput = document.getElementById('admin-actual-count-input');
+        if (tvInput && document.activeElement !== tvInput) tvInput.value = '';
+        if (adminInput && document.activeElement !== adminInput) adminInput.value = '';
+      }
+
+      if (data.rule) {
+        state.rule = data.rule;
+        const ruleSelect = document.getElementById('rule-select');
+        const adminRuleSelect = document.getElementById('admin-rule-select');
+        if (ruleSelect) ruleSelect.value = data.rule;
+        if (adminRuleSelect) adminRuleSelect.value = data.rule;
+      }
+
+      if (typeof data.revealed === 'boolean') {
+        state.revealed = data.revealed;
+      }
+
+      if (typeof data.revealTriggeredAt === 'number') {
+        state.revealTriggeredAt = data.revealTriggeredAt;
+      }
+
+      saveLocalRoomState();
+      updateActualCountUI();
+
+      // Trigger full-screen TV reveal when remote Admin hits Reveal!
+      if (
+        allowRemoteReveal &&
+        !state.isLockedGuestMode &&
+        !state.isLockedAdminMode &&
+        state.revealed &&
+        state.actualCount > 0 &&
+        state.guesses.length > 0 &&
+        state.revealTriggeredAt > state.lastHandledRevealAt
+      ) {
+        state.lastHandledRevealAt = state.revealTriggeredAt;
+        runRevealAnimation();
+      }
+
+      if (state.revealed && state.actualCount) {
+        updateGuestPhoneRevealCard();
+      } else {
+        const guestRevealCard = document.getElementById('guest-live-reveal-card');
+        if (guestRevealCard) guestRevealCard.classList.add('hidden');
+      }
+    }
+
+    function initRealtimeSync() {
+      const dot = document.getElementById('sync-status-dot');
+      const caption = document.getElementById('sync-mode-caption');
+
+      // 1. Setup BroadcastChannel for instant same-device multi-tab sync
+      if (bcChannel) bcChannel.close();
+      if (typeof BroadcastChannel !== 'undefined') {
+        bcChannel = new BroadcastChannel(`thanksgiving-jar-${state.roomCode}`);
+        bcChannel.onmessage = evt => handleIncomingEnvelope(evt.data);
+      }
+
+      // 2. Setup MQTT over WebSocket for WiFi & Internet cross-device sync
+      if (typeof mqtt === 'undefined') {
+        if (dot) {
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500';
+          dot.title = 'Local Tab Sync Only';
+        }
+        if (caption) caption.textContent = 'Offline mode: same-device tab sync active.';
+        return;
+      }
+
+      if (mqttClient) {
+        try { mqttClient.end(true); } catch (e) {}
+      }
+
+      const brokerUrl = MQTT_BROKERS[brokerIndex % MQTT_BROKERS.length];
+      let connectTimeout = setTimeout(() => {
+        if (!state.mqttReady && brokerIndex < MQTT_BROKERS.length - 1) {
+          brokerIndex += 1;
+          initRealtimeSync();
+        }
+      }, 4500);
+
+      mqttClient = mqtt.connect(brokerUrl, {
+        clientId: state.clientId,
+        clean: true,
+        connectTimeout: 4000,
+        reconnectPeriod: 3000
+      });
+
+      mqttClient.on('connect', () => {
+        clearTimeout(connectTimeout);
+        state.mqttReady = true;
+        if (dot) {
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+          dot.title = 'Live WiFi & Internet Sync Connected';
+        }
+        if (caption) {
+          caption.textContent = 'Live WiFi & Internet sync active! Phones & Admin Remote connected.';
+        }
+
+        const topicWildcard = `${getTopicBase(state.roomCode)}/+`;
+        mqttClient.subscribe(topicWildcard, err => {
+          if (!err) {
+            publishRoomEvent('sync-req', {});
+          }
+        });
+      });
+
+      mqttClient.on('message', (_topic, message) => {
+        try {
+          const parsed = JSON.parse(message.toString());
+          handleIncomingEnvelope(parsed);
+        } catch (e) {}
+      });
+
+      mqttClient.on('offline', () => {
+        state.mqttReady = false;
+        if (dot) {
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse';
+          dot.title = 'Reconnecting Live Sync...';
+        }
+      });
+    }
+
+    function syncRoomMetaToCloud(patch) {
+      saveLocalRoomState();
+      publishRoomEvent('meta', patch);
+    }
+
+    // --- Initialization ---
+    function initApp() {
+      syncUrlRoomParam();
+      loadLocalRoomState();
+      spawnFloatingLeaves();
+      updateSoundUI();
+      updateActualCountUI();
+      renderTvQrCode();
+      renderGuestGrid();
+
+      if (state.actualCount) {
+        const tvInput = document.getElementById('actual-count-input');
+        const adminInput = document.getElementById('admin-actual-count-input');
+        if (tvInput) tvInput.value = state.actualCount;
+        if (adminInput) adminInput.value = state.actualCount;
+      }
+      const ruleSelect = document.getElementById('rule-select');
+      const adminRuleSelect = document.getElementById('admin-rule-select');
+      if (ruleSelect) ruleSelect.value = state.rule;
+      if (adminRuleSelect) adminRuleSelect.value = state.rule;
+
+      // Lock into Guest or Admin mobile view if opened via QR / link
+      if (state.isLockedGuestMode) {
+        applyLockedMobileUI('guest');
+      } else if (state.isLockedAdminMode) {
+        applyLockedMobileUI('admin');
+      }
+
+      initRealtimeSync();
+    }
+
+    function applyLockedMobileUI(mode) {
+      const modeGroup = document.getElementById('mode-switcher-group');
+      const hostBtn = document.getElementById('host-drawer-btn');
+      const hostDrawer = document.getElementById('host-drawer');
+
+      if (modeGroup) modeGroup.classList.add('hidden');
+      if (hostBtn) hostBtn.classList.add('hidden');
+      if (hostDrawer) hostDrawer.classList.add('hidden');
+
+      switchMode(mode);
+    }
+
+    // --- Decorative Floating Leaves ---
+    function spawnFloatingLeaves() {
+      const container = document.getElementById('leaf-container');
+      const leaves = ['🍁', '🍂', '🍃', '🎃', '🌰'];
+      const count = 14;
+
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement('div');
+        el.className = 'falling-leaf';
+        el.textContent = leaves[i % leaves.length];
+        el.style.left = `${Math.random() * 98}vw`;
+        el.style.animationDuration = `${11 + Math.random() * 12}s`;
+        el.style.animationDelay = `${-Math.random() * 18}s`;
+        el.style.fontSize = `${1.2 + Math.random() * 1.1}rem`;
+        container.appendChild(el);
+      }
+    }
+
+    // --- Toast Helper (No alert/confirm) ---
+    let toastTimer = null;
+    function showToast(msg, emoji = '🍂') {
+      const banner = document.getElementById('toast-banner');
+      const textEl = document.getElementById('toast-text');
+      banner.querySelector('span').textContent = emoji;
+      textEl.textContent = msg;
+
+      banner.classList.remove('opacity-0', '-translate-y-4');
+      banner.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.remove('opacity-100', 'translate-y-0');
+        banner.classList.add('opacity-0', '-translate-y-4');
+      }, 3200);
+    }
+
+    // --- Mode & Drawer Toggles ---
+    window.switchMode = function (mode) {
+      const tvView = document.getElementById('tv-stage-view');
+      const guestView = document.getElementById('guest-kiosk-view');
+      const adminView = document.getElementById('admin-mobile-view');
+      const tvTab = document.getElementById('tab-tv-mode');
+      const guestTab = document.getElementById('tab-guest-mode');
+
+      tvView.classList.add('hidden');
+      guestView.classList.add('hidden');
+      if (adminView) adminView.classList.add('hidden');
+
+      if (mode === 'tv') {
+        tvView.classList.remove('hidden');
+        if (tvTab) tvTab.className = 'px-4 py-2 rounded-xl font-bold text-sm sm:text-base transition-all bg-[#c84b1c] text-white shadow-md flex items-center gap-2';
+        if (guestTab) guestTab.className = 'px-4 py-2 rounded-xl font-bold text-sm sm:text-base transition-all text-[#3e2212] hover:bg-[#ead0a0]/50 flex items-center gap-2';
+        renderGuestGrid();
+      } else if (mode === 'admin') {
+        if (adminView) adminView.classList.remove('hidden');
+        renderAdminGuessesList();
+      } else {
+        guestView.classList.remove('hidden');
+        if (guestTab) guestTab.className = 'px-4 py-2 rounded-xl font-bold text-sm sm:text-base transition-all bg-[#c84b1c] text-white shadow-md flex items-center gap-2';
+        if (tvTab) tvTab.className = 'px-4 py-2 rounded-xl font-bold text-sm sm:text-base transition-all text-[#3e2212] hover:bg-[#ead0a0]/50 flex items-center gap-2';
+      }
+    };
+
+    window.setTvGuestDisplay = function (displayMode) {
+      state.tvGuestDisplay = displayMode;
+      const bBtn = document.getElementById('view-bubbles-btn');
+      const cBtn = document.getElementById('view-cards-btn');
+      if (bBtn && cBtn) {
+        if (displayMode === 'bubbles') {
+          bBtn.className = 'px-3 py-1 rounded-lg text-xs font-extrabold bg-[#c84b1c] text-white shadow-sm transition';
+          cBtn.className = 'px-3 py-1 rounded-lg text-xs font-extrabold text-[#3e2212] hover:bg-white/50 transition';
+        } else {
+          cBtn.className = 'px-3 py-1 rounded-lg text-xs font-extrabold bg-[#c84b1c] text-white shadow-sm transition';
+          bBtn.className = 'px-3 py-1 rounded-lg text-xs font-extrabold text-[#3e2212] hover:bg-white/50 transition';
+        }
+      }
+      renderGuestGrid();
+    };
+
+    window.toggleHostDrawer = function () {
+      const drawer = document.getElementById('host-drawer');
+      drawer.classList.toggle('hidden');
+    };
+
+    window.toggleSound = function () {
+      state.soundEnabled = !state.soundEnabled;
+      updateSoundUI();
+      if (state.soundEnabled) playChimeSound();
+    };
+
+    function updateSoundUI() {
+      const icon = document.getElementById('sound-icon');
+      const label = document.getElementById('sound-label');
+      if (state.soundEnabled) {
+        icon.textContent = '🔊';
+        label.textContent = 'Sound On';
+      } else {
+        icon.textContent = '🔇';
+        label.textContent = 'Muted';
+      }
+    }
+
+    // --- Host Controls Logic ---
+    window.saveActualCount = function (val) {
+      const parsed = parseInt(val, 10);
+      if (!isNaN(parsed) && parsed > 0) {
+        state.actualCount = parsed;
+        syncRoomMetaToCloud({ actualCount: parsed });
+      } else {
+        state.actualCount = null;
+        syncRoomMetaToCloud({ actualCount: null });
+      }
+      updateActualCountUI();
+    };
+
+    function updateActualCountUI() {
+      const statusText = document.getElementById('actual-status-text');
+      const adminStatusText = document.getElementById('admin-actual-status-text');
+      const badge = document.getElementById('actual-count-badge');
+
+      if (state.actualCount !== null && state.actualCount > 0) {
+        if (statusText) statusText.innerHTML = 'Status: <span class="text-emerald-300 font-bold">Locked &amp; Ready for Reveal!</span>';
+        if (adminStatusText) adminStatusText.innerHTML = 'Status: <span class="text-emerald-300 font-bold">Saved &amp; Synced to TV!</span>';
+        if (badge) badge.classList.remove('hidden');
+      } else {
+        if (statusText) statusText.innerHTML = 'Status: <span class="text-amber-300 font-bold">Not set yet</span>';
+        if (adminStatusText) adminStatusText.innerHTML = 'Status: <span class="text-amber-300 font-bold">Not set yet</span>';
+        if (badge) badge.classList.add('hidden');
+      }
+    }
+
+    window.toggleActualVisibility = function () {
+      const input = document.getElementById('actual-count-input');
+      const eyeBtn = document.getElementById('eye-toggle-btn');
+      state.actualVisible = !state.actualVisible;
+      input.type = state.actualVisible ? 'number' : 'password';
+      eyeBtn.textContent = state.actualVisible ? '🙈' : '👁️';
+    };
+
+    window.toggleAdminActualVisibility = function () {
+      const input = document.getElementById('admin-actual-count-input');
+      const eyeBtn = document.getElementById('admin-eye-toggle-btn');
+      state.adminActualVisible = !state.adminActualVisible;
+      input.type = state.adminActualVisible ? 'number' : 'password';
+      eyeBtn.textContent = state.adminActualVisible ? '🙈' : '👁️';
+    };
+
+    window.toggleAdminPeek = function () {
+      state.adminPeekGuesses = !state.adminPeekGuesses;
+      const btn = document.getElementById('admin-peek-btn');
+      if (btn) {
+        btn.textContent = state.adminPeekGuesses ? '🙈 Hide Numbers' : '👀 Show Numbers';
+      }
+      renderAdminGuessesList();
+    };
+
+    window.triggerRemoteRevealOnTv = function () {
+      if (state.guesses.length === 0) {
+        showToast('Wait for at least one guest guess first!', '🎟️');
+        return;
+      }
+      if (state.actualCount === null || isNaN(state.actualCount) || state.actualCount <= 0) {
+        document.getElementById('admin-actual-count-input').focus();
+        showToast('Enter the Official Jar Count first!', '🔐');
+        return;
+      }
+      const now = Date.now();
+      state.revealed = true;
+      state.revealTriggeredAt = now;
+      state.lastHandledRevealAt = now;
+      syncRoomMetaToCloud({ revealed: true, revealTriggeredAt: now });
+      showToast('TV Reveal Triggered! Watch the big screen!', '🎉');
+    };
+
+    window.requestClearAllAdmin = async function () {
+      const btn = document.getElementById('admin-clear-btn');
+      if (!state.adminClearPending) {
+        state.adminClearPending = true;
+        btn.textContent = '⚠️ Tap Again';
+        clearTimeout(state.adminClearTimeout);
+        state.adminClearTimeout = setTimeout(() => {
+          state.adminClearPending = false;
+          btn.textContent = '🗑️ Clear All';
+        }, 3500);
+      } else {
+        state.adminClearPending = false;
+        clearTimeout(state.adminClearTimeout);
+        btn.textContent = '🗑️ Clear All';
+        await clearAllRoomGuesses();
+        showToast('All guest entries cleared!', '🧹');
+      }
+    };
+
+    window.saveGameRule = function (ruleVal) {
+      state.rule = ruleVal;
+      syncRoomMetaToCloud({ rule: ruleVal });
+      showToast(
+        ruleVal === 'closest'
+          ? 'Rule set: Closest Overall (Over or Under)'
+          : 'Rule set: Closest Without Going Over',
+        '⚖️'
+      );
+    };
+
+    window.togglePeekGuesses = function () {
+      state.peekGuesses = !state.peekGuesses;
+      const btn = document.getElementById('peek-guesses-btn');
+      const banner = document.getElementById('peek-banner');
+
+      if (state.peekGuesses) {
+        btn.textContent = '👀 Peek Guesses: ON';
+        btn.classList.replace('bg-[#2c5e3b]', 'bg-amber-600');
+        banner.classList.remove('hidden');
+      } else {
+        btn.textContent = '👀 Peek Guesses: OFF';
+        btn.classList.replace('bg-amber-600', 'bg-[#2c5e3b]');
+        banner.classList.add('hidden');
+      }
+      renderGuestGrid();
+    };
+
+    window.requestClearAll = async function () {
+      const btn = document.getElementById('clear-all-btn');
+      if (!state.clearConfirmPending) {
+        state.clearConfirmPending = true;
+        btn.textContent = '⚠️ Click Again to Confirm';
+        btn.classList.replace('bg-red-700', 'bg-red-500');
+        clearTimeout(state.clearConfirmTimeout);
+        state.clearConfirmTimeout = setTimeout(() => {
+          state.clearConfirmPending = false;
+          btn.textContent = '🗑️ Clear Guesses';
+          btn.classList.replace('bg-red-500', 'bg-red-700');
+        }, 3500);
+      } else {
+        state.clearConfirmPending = false;
+        clearTimeout(state.clearConfirmTimeout);
+        btn.textContent = '🗑️ Clear Guesses';
+        btn.classList.replace('bg-red-500', 'bg-red-700');
+
+        await clearAllRoomGuesses();
+        showToast('All guest entries cleared!', '🧹');
+      }
+    };
+
+    async function clearAllRoomGuesses() {
+      state.guesses = [];
+      saveLocalRoomState();
+      publishRoomEvent('clear', {});
+      renderGuestGrid();
+    }
+
+    window.createNewPartyRoom = function () {
+      state.roomCode = generateRoomCode();
+      state.guesses = [];
+      state.actualCount = null;
+      state.revealed = false;
+      state.revealTriggeredAt = 0;
+      state.lastHandledRevealAt = 0;
+      document.getElementById('actual-count-input').value = '';
+      const adminInput = document.getElementById('admin-actual-count-input');
+      if (adminInput) adminInput.value = '';
+      syncUrlRoomParam();
+      updateActualCountUI();
+      renderTvQrCode();
+      renderGuestGrid();
+      initRealtimeSync();
+      showToast(`New Party Room ${state.roomCode} created!`, '🦃');
+    };
+
+    // --- Submitting & Deleting Guesses ---
+    window.handleQuickSubmit = async function (event, source) {
+      event.preventDefault();
+
+      const nameInput = document.getElementById(source === 'tv' ? 'tv-name-input' : 'kiosk-name-input');
+      const guessInput = document.getElementById(source === 'tv' ? 'tv-guess-input' : 'kiosk-guess-input');
+      const submitBtn = source === 'kiosk' ? document.getElementById('kiosk-submit-btn') : null;
+
+      const cleanName = nameInput.value.trim();
+      const numericGuess = parseInt(guessInput.value, 10);
+
+      if (!cleanName || isNaN(numericGuess) || numericGuess <= 0) {
+        showToast('Please enter both a name and a positive number!', '⚠️');
+        return;
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Locking In...';
+      }
+
+      const payload = {
+        id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
+        name: cleanName,
+        guess: numericGuess,
+        timestamp: Date.now(),
+        source: source === 'kiosk' ? 'phone' : 'tv'
+      };
+
+      try {
+        state.guesses.unshift(payload);
+        saveLocalRoomState();
+        publishRoomEvent('guess', payload);
+        renderGuestGrid();
+
+        // Clear inputs
+        nameInput.value = '';
+        guessInput.value = '';
+
+        // Play feedback
+        playChimeSound();
+        triggerJarShake();
+        fireMiniConfetti();
+
+        if (source === 'kiosk') {
+          state.lastGuestSubmission = { name: cleanName, guess: numericGuess };
+          document.getElementById('guest-form-container').classList.add('hidden');
+          document.getElementById('guest-confirmed-title').textContent = `You're in, ${cleanName}!`;
+          document.getElementById('guest-confirmed-subtitle').textContent = 'Watch the TV screen for the big reveal!';
+          document.getElementById('guest-locked-number').textContent = numericGuess.toLocaleString();
+          document.getElementById('kiosk-confirmation').classList.remove('hidden');
+
+          if (state.revealed && state.actualCount) {
+            updateGuestPhoneRevealCard();
+          }
+        } else {
+          showToast(`${cleanName}'s guess is locked in!`, '🔒');
+        }
+      } catch (err) {
+        console.error('Error submitting guess:', err);
+        showToast('Could not submit guess. Check connection and try again.', '⚠️');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Lock In My Guess! 🔒';
+        }
+      }
+    };
+
+    window.resetGuestPhoneForm = function () {
+      document.getElementById('kiosk-confirmation').classList.add('hidden');
+      document.getElementById('guest-form-container').classList.remove('hidden');
+      document.getElementById('kiosk-name-input').focus();
+    };
+
+    window.deleteGuestEntry = async function (id) {
+      state.guesses = state.guesses.filter(item => item.id !== id);
+      saveLocalRoomState();
+      publishRoomEvent('delete', { id });
+      renderGuestGrid();
+      showToast('Entry removed.', '🗑️');
+    };
+
+    window.triggerJarShake = function () {
+      const jar = document.getElementById('hero-jar-wrapper');
+      if (!jar) return;
+      jar.classList.remove('jar-shake');
+      void jar.offsetWidth;
+      jar.classList.add('jar-shake');
+    };
+
+    // --- Roaming Colored Name Bubbles Physics Engine ---
+    const BUBBLE_PALETTE = [
+      'linear-gradient(135deg, #c84b1c, #e76f51)',
+      'linear-gradient(135deg, #2c5e3b, #40916c)',
+      'linear-gradient(135deg, #d97706, #f59e0b)',
+      'linear-gradient(135deg, #7209b7, #b5179e)',
+      'linear-gradient(135deg, #0077b6, #00b4d8)',
+      'linear-gradient(135deg, #b91c1c, #ef4444)',
+      'linear-gradient(135deg, #0f766e, #14b8a6)',
+      'linear-gradient(135deg, #9a3412, #ea580c)'
+    ];
+    const bubblePhysicsMap = new Map();
+    let bubbleAnimId = null;
+
+    function hashString(str) {
+      let h = 0;
+      for (let i = 0; i < str.length; i++) {
+        h = (h * 31 + str.charCodeAt(i)) | 0;
+      }
+      return Math.abs(h);
+    }
+
+    function syncRoamingBubbles() {
+      const arena = document.getElementById('bubble-arena');
+      if (!arena) return;
+
+      const activeIds = new Set(state.guesses.map(g => g.id));
+
+      // Remove stale bubbles
+      for (const [id, bObj] of bubblePhysicsMap.entries()) {
+        if (!activeIds.has(id)) {
+          bObj.el.remove();
+          bubblePhysicsMap.delete(id);
+        }
+      }
+
+      const rect = arena.getBoundingClientRect();
+      const arenaW = Math.max(rect.width, 320);
+      const arenaH = Math.max(rect.height, 340);
+      const avatars = ['🦃', '🥧', '🎃', '🌽', '🍂', '🦊', '🦉', '🌰'];
+
+      state.guesses.forEach((entry, idx) => {
+        const avatar = avatars[(entry.name.length + idx) % avatars.length];
+        const guessLabel = state.peekGuesses
+          ? `<span class="text-[11px] bg-black/25 px-2 py-0.5 rounded-full mt-0.5">🎲 ${Number(entry.guess).toLocaleString()}</span>`
+          : '';
+
+        if (!bubblePhysicsMap.has(entry.id)) {
+          const el = document.createElement('div');
+          el.className = 'guest-bubble bubble-pop';
+          const color = BUBBLE_PALETTE[hashString(entry.name + entry.id) % BUBBLE_PALETTE.length];
+          el.style.background = color;
+          el.innerHTML = `
+            <button onclick="deleteGuestEntry('${entry.id}')" class="bubble-delete" title="Remove">✕</button>
+            <div class="flex items-center gap-1.5 text-base sm:text-lg leading-tight whitespace-nowrap">
+              <span>${avatar}</span>
+              <span>${escapeHtml(entry.name)}</span>
+            </div>
+            <div class="bubble-peek-slot">${guessLabel}</div>
+          `;
+          arena.appendChild(el);
+
+          const bW = el.offsetWidth || 130;
+          const bH = el.offsetHeight || 52;
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 0.65 + Math.random() * 0.75;
+
+          bubblePhysicsMap.set(entry.id, {
+            id: entry.id,
+            el,
+            w: bW,
+            h: bH,
+            x: Math.max(12, Math.random() * Math.max(20, arenaW - bW - 24)),
+            y: Math.max(12, Math.random() * Math.max(20, arenaH - bH - 24)),
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed
+          });
+        } else {
+          const bObj = bubblePhysicsMap.get(entry.id);
+          const peekSlot = bObj.el.querySelector('.bubble-peek-slot');
+          if (peekSlot) peekSlot.innerHTML = guessLabel;
+          bObj.w = bObj.el.offsetWidth || bObj.w;
+          bObj.h = bObj.el.offsetHeight || bObj.h;
+        }
+      });
+
+      if (bubblePhysicsMap.size > 0 && !bubbleAnimId) {
+        bubbleAnimId = requestAnimationFrame(stepRoamingBubbles);
+      } else if (bubblePhysicsMap.size === 0 && bubbleAnimId) {
+        cancelAnimationFrame(bubbleAnimId);
+        bubbleAnimId = null;
+      }
+    }
+
+    function stepRoamingBubbles() {
+      const arena = document.getElementById('bubble-arena');
+      if (!arena || arena.classList.contains('hidden') || bubblePhysicsMap.size === 0) {
+        bubbleAnimId = null;
+        return;
+      }
+
+      const arenaW = arena.clientWidth || 600;
+      const arenaH = arena.clientHeight || 360;
+      const list = Array.from(bubblePhysicsMap.values());
+
+      // Move + wall bounce
+      for (const b of list) {
+        b.x += b.vx;
+        b.y += b.vy;
+
+        if (b.x <= 6) {
+          b.x = 6;
+          b.vx = Math.abs(b.vx);
+        } else if (b.x + b.w >= arenaW - 6) {
+          b.x = Math.max(6, arenaW - b.w - 6);
+          b.vx = -Math.abs(b.vx);
+        }
+
+        if (b.y <= 6) {
+          b.y = 6;
+          b.vy = Math.abs(b.vy);
+        } else if (b.y + b.h >= arenaH - 6) {
+          b.y = Math.max(6, arenaH - b.h - 6);
+          b.vy = -Math.abs(b.vy);
+        }
+      }
+
+      // Soft bubble-to-bubble separation so names stay readable
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          const a = list[i];
+          const b = list[j];
+          const ax = a.x + a.w / 2;
+          const ay = a.y + a.h / 2;
+          const bx = b.x + b.w / 2;
+          const by = b.y + b.h / 2;
+          const dx = bx - ax;
+          const dy = by - ay;
+          const dist = Math.hypot(dx, dy) || 1;
+          const minDist = (Math.max(a.w, a.h) + Math.max(b.w, b.h)) * 0.44;
+
+          if (dist < minDist) {
+            const overlap = (minDist - dist) * 0.08;
+            const nx = dx / dist;
+            const ny = dy / dist;
+            a.x -= nx * overlap;
+            a.y -= ny * overlap;
+            b.x += nx * overlap;
+            b.y += ny * overlap;
+            a.vx -= nx * 0.03;
+            a.vy -= ny * 0.03;
+            b.vx += nx * 0.03;
+            b.vy += ny * 0.03;
+          }
+        }
+      }
+
+      for (const b of list) {
+        b.el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0)`;
+      }
+
+      bubbleAnimId = requestAnimationFrame(stepRoamingBubbles);
+    }
+
+    function renderAdminGuessesList() {
+      const listEl = document.getElementById('admin-guesses-list');
+      const countEl = document.getElementById('admin-guest-count');
+      if (countEl) countEl.textContent = state.guesses.length;
+      if (!listEl) return;
+
+      if (state.guesses.length === 0) {
+        listEl.innerHTML = '<div class="text-[#ead0a0]/70 text-xs italic">Waiting for guests to submit...</div>';
+        return;
+      }
+
+      listEl.innerHTML = state.guesses
+        .map(entry => {
+          const valBadge = state.adminPeekGuesses
+            ? `<span class="px-2 py-0.5 rounded-full bg-[#e59819] text-[#3e2212] font-extrabold text-xs">${Number(entry.guess).toLocaleString()}</span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-white/10 text-[#ead0a0] text-xs">🔒 Locked</span>`;
+
+          return `
+            <div class="flex items-center justify-between gap-2 bg-black/25 px-3 py-2 rounded-xl border border-white/10">
+              <span class="font-bold text-white truncate">${escapeHtml(entry.name)}</span>
+              <div class="flex items-center gap-2 shrink-0">
+                ${valBadge}
+                <button onclick="deleteGuestEntry('${entry.id}')" class="text-white/40 hover:text-red-400 text-xs px-1">✕</button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    // --- Rendering Guest Board ---
+    function renderGuestGrid() {
+      const grid = document.getElementById('guest-grid');
+      const arena = document.getElementById('bubble-arena');
+      const emptyState = document.getElementById('empty-guests-state');
+      const countHeader = document.getElementById('guest-count-header');
+      const totalPill = document.getElementById('total-entries-pill');
+
+      countHeader.textContent = state.guesses.length;
+      totalPill.textContent = state.guesses.length;
+      renderAdminGuessesList();
+
+      if (state.guesses.length === 0) {
+        emptyState.classList.remove('hidden');
+        if (arena) arena.classList.add('hidden');
+        if (grid) {
+          grid.classList.add('hidden');
+          grid.innerHTML = '';
+        }
+        syncRoamingBubbles();
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      if (state.tvGuestDisplay === 'bubbles') {
+        if (arena) arena.classList.remove('hidden');
+        if (grid) grid.classList.add('hidden');
+        syncRoamingBubbles();
+      } else {
+        if (arena) arena.classList.add('hidden');
+        if (grid) grid.classList.remove('hidden');
+      }
+
+      const avatars = ['🦃', '🥧', '🎃', '🌽', '🍂', '🦊', '🦉', '🌰'];
+
+      grid.innerHTML = state.guesses
+        .map((entry, idx) => {
+          const avatar = avatars[(entry.name.length + idx) % avatars.length];
+          const sourceTag = entry.source === 'phone' ? '📱 ' : '';
+          const badgeHtml = state.peekGuesses
+            ? `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-100 text-[#9c330c] font-extrabold text-sm border border-amber-300">
+                 🎲 Guess: ${Number(entry.guess).toLocaleString()}
+               </span>`
+            : `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#2c5e3b]/15 text-[#2c5e3b] font-extrabold text-xs sm:text-sm">
+                 <span>${sourceTag}🔒</span>
+                 <span>Guess Locked In!</span>
+               </span>`;
+
+          return `
+            <div class="guest-card-enter bg-white rounded-2xl p-4 border-2 border-[#ead0a0] shadow-sm hover:shadow-md transition flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-[#f7e6c4] flex items-center justify-center text-2xl shrink-0 border border-[#ead0a0]">
+                  ${avatar}
+                </div>
+                <div class="min-w-0">
+                  <h3 class="font-extrabold text-lg sm:text-xl text-[#3e2212] truncate" title="${escapeHtml(entry.name)}">
+                    ${escapeHtml(entry.name)}
+                  </h3>
+                  <div class="mt-0.5">
+                    ${badgeHtml}
+                  </div>
+                </div>
+              </div>
+              <button
+                onclick="deleteGuestEntry('${entry.id}')"
+                class="text-[#3e2212]/35 hover:text-red-600 p-1.5 rounded-lg transition shrink-0"
+                title="Remove entry"
+                aria-label="Remove ${escapeHtml(entry.name)}"
+              >
+                ✕
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // --- Helper to Rank Guesses ---
+    function computeRankedGuesses() {
+      const actual = state.actualCount;
+      const rule = state.rule;
+
+      const ranked = state.guesses.map(entry => {
+        const numericGuess = Number(entry.guess);
+        const diff = numericGuess - actual;
+        const absDiff = Math.abs(diff);
+        const busted = rule === 'under' && numericGuess > actual;
+        return {
+          ...entry,
+          guess: numericGuess,
+          diff,
+          absDiff,
+          busted
+        };
+      });
+
+      ranked.sort((a, b) => {
+        if (a.busted !== b.busted) {
+          return a.busted ? 1 : -1;
+        }
+        if (a.absDiff !== b.absDiff) {
+          return a.absDiff - b.absDiff;
+        }
+        return (a.timestamp || 0) - (b.timestamp || 0);
+      });
+
+      return ranked;
+    }
+
+    function updateGuestPhoneRevealCard() {
+      if (!state.actualCount || state.guesses.length === 0) return;
+      const card = document.getElementById('guest-live-reveal-card');
+      const actualEl = document.getElementById('guest-reveal-actual');
+      const winnerEl = document.getElementById('guest-reveal-winner');
+      if (!card || !actualEl || !winnerEl) return;
+
+      const ranked = computeRankedGuesses();
+      const champion = ranked[0];
+      actualEl.textContent = state.actualCount.toLocaleString();
+      winnerEl.textContent = `🏆 Winner: ${champion.name} (Guessed ${champion.guess.toLocaleString()})`;
+      card.classList.remove('hidden');
+    }
+
+    // --- Dramatic TV Reveal Sequence ---
+    window.startRevealSequence = function () {
+      if (state.guesses.length === 0) {
+        showToast('Add at least one guest guess before revealing!', '🎟️');
+        return;
+      }
+
+      if (state.actualCount === null || isNaN(state.actualCount) || state.actualCount <= 0) {
+        const drawer = document.getElementById('host-drawer');
+        drawer.classList.remove('hidden');
+        document.getElementById('actual-count-input').focus();
+        showToast('Host: Enter the Actual Jar Count first!', '🔐');
+        return;
+      }
+
+      const now = Date.now();
+      state.revealed = true;
+      state.revealTriggeredAt = now;
+      state.lastHandledRevealAt = now;
+      syncRoomMetaToCloud({ revealed: true, revealTriggeredAt: now });
+      runRevealAnimation();
+    };
+
+    window.replayRevealAnimation = function () {
+      runRevealAnimation();
+    };
+
+    function runRevealAnimation() {
+      const overlay = document.getElementById('reveal-overlay');
+      const countdownStage = document.getElementById('reveal-countdown-stage');
+      const resultsStage = document.getElementById('reveal-results-stage');
+      const countDigit = document.getElementById('countdown-number');
+
+      overlay.classList.remove('hidden');
+      countdownStage.classList.remove('hidden');
+      resultsStage.classList.add('hidden');
+
+      let step = 3;
+      countDigit.textContent = step;
+      countDigit.classList.remove('countdown-digit');
+      void countDigit.offsetWidth;
+      countDigit.classList.add('countdown-digit');
+      playDrumTick(150);
+
+      const timer = setInterval(() => {
+        step -= 1;
+        if (step > 0) {
+          countDigit.textContent = step;
+          countDigit.classList.remove('countdown-digit');
+          void countDigit.offsetWidth;
+          countDigit.classList.add('countdown-digit');
+          playDrumTick(step === 2 ? 190 : 240);
+        } else {
+          clearInterval(timer);
+          countdownStage.classList.add('hidden');
+          resultsStage.classList.remove('hidden');
+          animateRollingJarCount();
+        }
+      }, 900);
+    }
+
+    function animateRollingJarCount() {
+      const displayEl = document.getElementById('rolling-count-display');
+      const winnerCard = document.getElementById('winner-spotlight-card');
+      const ruleLabel = document.getElementById('rule-applied-label');
+
+      winnerCard.classList.add('hidden');
+      ruleLabel.textContent =
+        state.rule === 'closest'
+          ? 'Rule: Closest Overall (Over or Under)'
+          : 'Rule: Closest Without Going Over (Price is Right Style)';
+
+      const target = state.actualCount;
+      const duration = 1800;
+      const startTime = performance.now();
+      let lastTick = 0;
+
+      function step(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+
+        if (progress < 1) {
+          const jitter = progress < 0.7 ? Math.floor((Math.random() - 0.5) * Math.max(12, target * 0.25)) : 0;
+          const currentVal = Math.max(1, Math.round(target * eased) + jitter);
+          displayEl.textContent = currentVal.toLocaleString();
+
+          if (now - lastTick > 65) {
+            playSlotTick();
+            lastTick = now;
+          }
+          requestAnimationFrame(step);
+        } else {
+          displayEl.textContent = target.toLocaleString();
+          finalizeStandingsAndWinner();
+        }
+      }
+
+      requestAnimationFrame(step);
+    }
+
+    function finalizeStandingsAndWinner() {
+      const ranked = computeRankedGuesses();
+      const champion = ranked[0];
+      const winnerCard = document.getElementById('winner-spotlight-card');
+      const winnerName = document.getElementById('winner-name-display');
+      const winnerStats = document.getElementById('winner-stats-display');
+
+      winnerName.textContent = champion.name;
+
+      let diffPhrase = '';
+      if (champion.absDiff === 0) {
+        diffPhrase = 'DEAD ON! Exact Guess!';
+      } else if (champion.diff > 0) {
+        diffPhrase = `Only ${champion.absDiff.toLocaleString()} over!`;
+      } else {
+        diffPhrase = `Only ${champion.absDiff.toLocaleString()} under!`;
+      }
+
+      if (champion.busted) {
+        diffPhrase += ' (Everyone went over — closest wins!)';
+      }
+
+      winnerStats.textContent = `Guessed ${champion.guess.toLocaleString()} — ${diffPhrase}`;
+      winnerCard.classList.remove('hidden');
+
+      // Render Ranked Leaderboard
+      const listEl = document.getElementById('leaderboard-list');
+      listEl.innerHTML = ranked
+        .map((item, idx) => {
+          const isWinner = idx === 0;
+          let badgeText = '';
+          let badgeClass = '';
+
+          if (item.absDiff === 0) {
+            badgeText = '🎯 EXACT MATCH!';
+            badgeClass = 'bg-emerald-500 text-white';
+          } else if (item.busted) {
+            badgeText = `+${item.diff.toLocaleString()} (Over)`;
+            badgeClass = 'bg-red-500/30 text-red-200 border border-red-400/40';
+          } else if (item.diff > 0) {
+            badgeText = `+${item.diff.toLocaleString()} over`;
+            badgeClass = 'bg-amber-400/25 text-amber-200';
+          } else {
+            badgeText = `${item.diff.toLocaleString()} under`;
+            badgeClass = 'bg-sky-400/25 text-sky-200';
+          }
+
+          return `
+            <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl ${
+              isWinner
+                ? 'bg-[#e59819] text-[#3e2212] font-extrabold shadow-lg scale-[1.01]'
+                : 'bg-white/10 text-[#fdf6e7]'
+            }">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-8 h-8 rounded-full flex items-center justify-center font-display text-lg shrink-0 ${
+                  isWinner ? 'bg-[#3e2212] text-[#e59819]' : 'bg-white/15 text-white'
+                }">
+                  ${isWinner ? '🏆' : idx + 1}
+                </span>
+                <span class="font-bold text-lg sm:text-xl truncate">
+                  ${escapeHtml(item.name)}
+                </span>
+              </div>
+
+              <div class="flex items-center gap-3 shrink-0">
+                <span class="font-display text-xl sm:text-2xl">
+                  ${item.guess.toLocaleString()}
+                </span>
+                <span class="px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold ${
+                  isWinner ? 'bg-[#3e2212] text-[#fdf6e7]' : badgeClass
+                }">
+                  ${badgeText}
+                </span>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      playVictoryFanfare();
+      fireGrandConfetti();
+    }
+
+    window.closeRevealOverlay = function () {
+      document.getElementById('reveal-overlay').classList.add('hidden');
+    };
+
+    window.resetForNextRound = async function () {
+      state.actualCount = null;
+      state.revealed = false;
+      document.getElementById('actual-count-input').value = '';
+
+      await clearAllRoomGuesses();
+      await syncRoomMetaToCloud({ actualCount: null, revealed: false });
+
+      updateActualCountUI();
+      renderGuestGrid();
+      closeRevealOverlay();
+      showToast('Ready for a brand new jar round!', '🦃');
+    };
+
+    // --- Lightweight Autumn Confetti Particle Engine ---
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function resizeConfettiCanvas() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfettiCanvas);
+    resizeConfettiCanvas();
+
+    function createParticles(count, originY = 0.35) {
+      const colors = ['#c84b1c', '#e59819', '#2c5e3b', '#f4a261', '#e63946', '#ffbe0b'];
+      for (let i = 0; i < count; i++) {
+        confettiParticles.push({
+          x: confettiCanvas.width * (0.2 + Math.random() * 0.6),
+          y: confettiCanvas.height * originY,
+          vx: (Math.random() - 0.5) * 16,
+          vy: (Math.random() - 0.85) * 16,
+          size: 6 + Math.random() * 7,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12,
+          alpha: 1
+        });
+      }
+      if (!confettiAnimId) {
+        animateConfetti();
+      }
+    }
+
+    function fireMiniConfetti() {
+      createParticles(32, 0.45);
+    }
+
+    function fireGrandConfetti() {
+      createParticles(140, 0.35);
+      setTimeout(() => createParticles(90, 0.25), 450);
+    }
+
+    function animateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+      confettiParticles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.38;
+        p.vx *= 0.985;
+        p.rotation += p.vRot;
+        p.alpha -= 0.0085;
+
+        cCtx.save();
+        cCtx.globalAlpha = Math.max(0, p.alpha);
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate((p.rotation * Math.PI) / 180);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        cCtx.restore();
+      });
+
+      confettiParticles = confettiParticles.filter(p => p.alpha > 0 && p.y < confettiCanvas.height + 40);
+
+      if (confettiParticles.length > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimId = null;
+      }
+    }
+
+    // Start app on load
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>

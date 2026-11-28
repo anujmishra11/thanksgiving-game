@@ -203,9 +203,9 @@
       </div>
 
       <!-- Corner QR Card (Bottom-Right) -->
-      <div id="corner-qr-box" class="absolute bottom-3 right-3 z-20 bg-white/95 p-2.5 rounded-2xl border-3 border-[#c84b1c] shadow-xl flex flex-col items-center text-center">
-        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#c84b1c] mb-1">📱 Scan to Guess</span>
-        <div id="tv-qrcode-box" class="bg-white rounded-lg flex items-center justify-center min-w-[112px] min-h-[112px]"></div>
+      <div id="corner-qr-box" class="absolute bottom-3 right-3 z-20 bg-white p-3.5 rounded-2xl border-4 border-[#c84b1c] shadow-xl flex flex-col items-center text-center">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-[#c84b1c] mb-1.5">📱 Scan to Guess</span>
+        <div id="tv-qrcode-box" class="bg-white p-1.5 rounded-lg flex items-center justify-center min-w-[164px] min-h-[164px]"></div>
       </div>
 
       <!-- Subtle Empty Hint -->
@@ -319,22 +319,22 @@
         tvBox.innerHTML = '';
         new QRCode(tvBox, {
           text: getGuestUrl(code),
-          width: 112,
-          height: 112,
-          colorDark: '#3e2212',
+          width: 164,
+          height: 164,
+          colorDark: '#000000',
           colorLight: '#ffffff',
-          correctLevel: QRCode.CorrectLevel.M
+          correctLevel: QRCode.CorrectLevel.L
         });
       }
       if (adminBox && typeof QRCode !== 'undefined') {
         adminBox.innerHTML = '';
         new QRCode(adminBox, {
           text: getAdminUrl(code),
-          width: 160,
-          height: 160,
-          colorDark: '#3e2212',
+          width: 180,
+          height: 180,
+          colorDark: '#000000',
           colorLight: '#ffffff',
-          correctLevel: QRCode.CorrectLevel.M
+          correctLevel: QRCode.CorrectLevel.L
         });
       }
     }
@@ -510,7 +510,7 @@
           const bW = el.offsetWidth || 140;
           const bH = el.offsetHeight || 52;
           const angle = Math.random() * Math.PI * 2;
-          const speed = 0.85 + Math.random() * 0.9;
+          const speed = 0.32 + Math.random() * 0.38;
 
           // Spawn along outer edges away from center jar
           const spawnLeft = Math.random() < 0.5;

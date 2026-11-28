@@ -88,23 +88,27 @@
       position: absolute;
       top: 0;
       left: 0;
+      width: 84px;
+      height: 84px;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 0.45rem;
-      border-radius: 9999px;
-      padding: 0.7rem 1.25rem;
+      text-align: center;
+      border-radius: 50%;
+      padding: 0.35rem;
       color: #ffffff;
       font-weight: 800;
-      font-size: 1.2rem;
+      font-size: 0.78rem;
+      line-height: 1.1;
       user-select: none;
-      white-space: nowrap;
+      overflow: hidden;
       z-index: 15;
       box-shadow:
-        inset 0 4px 10px rgba(255, 255, 255, 0.35),
-        inset 0 -6px 12px rgba(0, 0, 0, 0.18),
-        0 10px 24px rgba(62, 34, 18, 0.22);
-      border: 3px solid rgba(255, 255, 255, 0.65);
+        inset 0 5px 10px rgba(255, 255, 255, 0.38),
+        inset 0 -6px 12px rgba(0, 0, 0, 0.2),
+        0 8px 18px rgba(62, 34, 18, 0.22);
+      border: 2.5px solid rgba(255, 255, 255, 0.7);
       will-change: transform;
     }
 
@@ -132,11 +136,16 @@
 
     <!-- Compact Single-Line Header -->
     <header class="flex items-center justify-between gap-2 pb-2 border-b-2 border-[#ead0a0] shrink-0">
-      <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-2.5 sm:gap-3">
         <span class="text-2xl sm:text-3xl">🦃</span>
         <h1 class="font-display text-xl sm:text-3xl font-bold text-[#c84b1c] leading-none">
           Gobble, Guess &amp; Win!
         </h1>
+        <div class="flex items-center gap-1.5 bg-[#2c5e3b] text-white px-3 py-1 rounded-xl font-display text-sm sm:text-base shadow-sm">
+          <span>🫧</span>
+          <span id="total-entries-pill">0</span>
+          <span>Guesses</span>
+        </div>
       </div>
 
       <div class="flex items-center gap-2">
@@ -196,9 +205,6 @@
             <path d="M38 66 L38 175" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.65" />
             <path d="M142 75 L142 120" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.45" />
           </svg>
-        </div>
-        <div class="mt-1 px-4 py-1 rounded-full bg-[#3e2212] text-[#fdf6e7] font-display text-base sm:text-lg shadow-lg border-2 border-[#e59819]">
-          <span id="total-entries-pill">0</span> Guesses
         </div>
       </div>
 
@@ -504,29 +510,28 @@
           el.className = 'guest-bubble bubble-pop';
           el.style.background = BUBBLE_PALETTE[hashString(entry.name + entry.id) % BUBBLE_PALETTE.length];
           const avatar = avatars[(entry.name.length + idx) % avatars.length];
-          el.innerHTML = `<span>${avatar}</span><span>${ThanksgivingSync.escapeHtml(entry.name)}</span>`;
+          el.innerHTML = `<span class="text-base leading-none mb-0.5">${avatar}</span><span class="px-1 break-words line-clamp-2">${ThanksgivingSync.escapeHtml(entry.name)}</span>`;
           arena.appendChild(el);
 
-          const bW = el.offsetWidth || 140;
-          const bH = el.offsetHeight || 52;
+          const bSize = 84;
           const angle = Math.random() * Math.PI * 2;
-          const speed = 0.32 + Math.random() * 0.38;
+          const speed = 0.35 + Math.random() * 0.35;
 
-          // Spawn along outer edges away from center jar
           const spawnLeft = Math.random() < 0.5;
           const x = spawnLeft
-            ? 16 + Math.random() * Math.max(20, arenaW * 0.25 - bW)
-            : Math.max(16, arenaW * 0.72 + Math.random() * Math.max(20, arenaW * 0.25 - bW));
-          const y = 16 + Math.random() * Math.max(20, arenaH - bH - 32);
+            ? 14 + Math.random() * Math.max(20, arenaW * 0.28 - bSize)
+            : Math.max(14, arenaW * 0.70 + Math.random() * Math.max(20, arenaW * 0.26 - bSize));
+          const y = 14 + Math.random() * Math.max(20, arenaH - bSize - 28);
 
           bubblePhysicsMap.set(entry.id, {
             el,
-            w: bW,
-            h: bH,
+            w: bSize,
+            h: bSize,
             x,
             y,
             vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed
+            vy: Math.sin(angle) * speed,
+            targetSpeed: speed
           });
         }
       });
@@ -647,26 +652,49 @@
         }
       }
 
-      // 4. Bubble-to-bubble separation
+      // 4. True circle-to-circle elastic bounce (prevents sticking)
       for (let i = 0; i < list.length; i++) {
         for (let j = i + 1; j < list.length; j++) {
           const a = list[i];
           const b = list[j];
           const dx = (b.x + b.w / 2) - (a.x + a.w / 2);
           const dy = (b.y + b.h / 2) - (a.y + a.h / 2);
-          const dist = Math.hypot(dx, dy) || 1;
-          const minDist = (Math.max(a.w, a.h) + Math.max(b.w, b.h)) * 0.46;
+          const dist = Math.hypot(dx, dy) || 0.001;
+          const minDist = (a.w + b.w) * 0.5 + 4;
           if (dist < minDist) {
-            const overlap = (minDist - dist) * 0.1;
             const nx = dx / dist;
             const ny = dy / dist;
+            const overlap = (minDist - dist) * 0.5;
             a.x -= nx * overlap; a.y -= ny * overlap;
             b.x += nx * overlap; b.y += ny * overlap;
+
+            const dvx = a.vx - b.vx;
+            const dvy = a.vy - b.vy;
+            const relVel = dvx * nx + dvy * ny;
+            if (relVel > 0) {
+              a.vx -= relVel * nx;
+              a.vy -= relVel * ny;
+              b.vx += relVel * nx;
+              b.vy += relVel * ny;
+            }
           }
         }
       }
 
+      // Clamp speed & keep bubbles inside arena
       for (const b of list) {
+        const curSpeed = Math.hypot(b.vx, b.vy);
+        if (curSpeed < 0.25) {
+          const ang = Math.random() * Math.PI * 2;
+          b.vx = Math.cos(ang) * b.targetSpeed;
+          b.vy = Math.sin(ang) * b.targetSpeed;
+        } else if (curSpeed > 0.85) {
+          const scale = b.targetSpeed / curSpeed;
+          b.vx *= scale;
+          b.vy *= scale;
+        }
+        b.x = Math.max(6, Math.min(b.x, arenaW - b.w - 6));
+        b.y = Math.max(6, Math.min(b.y, arenaH - b.h - 6));
         b.el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0)`;
       }
       bubbleAnimId = requestAnimationFrame(stepBubbles);

@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Control — Gobble, Guess &amp; Win!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <script src="game-sync.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: #241208;
+      color: #fdf6e7;
+      min-height: 100vh;
+    }
+    .font-display { font-family: 'Fredoka', cursive, sans-serif; }
+  </style>
+</head>
+<body class="p-3 sm:p-6 flex flex-col items-center">
+  <!-- Toast -->
+  <div id="toast-banner" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-4">
+    <div class="bg-[#fdf6e7] text-[#3e2212] px-5 py-2.5 rounded-full shadow-2xl font-bold text-sm border-2 border-[#e59819] flex items-center gap-2">
+      <span id="toast-emoji">🔐</span>
+      <span id="toast-text">Saved</span>
+    </div>
+  </div>
+
+  <div class="w-full max-w-lg bg-[#3e2212] rounded-3xl p-5 sm:p-7 border-4 border-[#e59819] shadow-2xl flex flex-col gap-5">
+    <!-- Header -->
+    <div class="flex items-center justify-between gap-2 border-b border-white/15 pb-3">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#e59819] text-[#3e2212] font-extrabold text-xs uppercase tracking-wider">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-800 animate-pulse"></span>
+          <span>Admin Control • Room <span id="admin-room-code">----</span></span>
+        </div>
+        <h1 class="font-display text-2xl sm:text-3xl text-white mt-1.5">Host Panel</h1>
+      </div>
+      <div class="text-right">
+        <div class="text-xs text-[#ead0a0] font-bold">Guests In</div>
+        <div id="admin-guest-count" class="font-display text-3xl text-[#e59819]">0</div>
+      </div>
+    </div>
+
+    <!-- Optional Room Switcher -->
+    <div class="flex items-center gap-2 bg-black/25 p-2.5 rounded-2xl border border-white/10">
+      <input
+        type="text"
+        id="room-override-input"
+        maxlength="6"
+        placeholder="Room Code"
+        class="flex-1 bg-[#fdf6e7] text-[#3e2212] font-display font-bold uppercase tracking-widest px-3 py-2 rounded-xl text-sm focus:outline-none"
+      />
+      <button onclick="switchRoomCode()" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs sm:text-sm transition">
+        Connect Room
+      </button>
+    </div>
+
+    <!-- 1. Private Jar Count -->
+    <div class="bg-black/30 p-4 rounded-2xl border border-white/10">
+      <label for="admin-actual-count" class="block text-sm font-bold text-[#e59819] mb-1.5">
+        1. Official Jar Count (Secret)
+      </label>
+      <div class="relative">
+        <input
+          type="password"
+          inputmode="numeric"
+          id="admin-actual-count"
+          placeholder="Enter exact count..."
+          min="1"
+          oninput="saveActualCount(this.value)"
+          class="w-full bg-[#fdf6e7] text-[#3e2212] font-extrabold text-xl px-4 py-3 rounded-xl focus:outline-none focus:ring-4 focus:ring-[#e59819]"
+        />
+        <button type="button" onclick="toggleCountVisibility()" id="eye-btn" class="absolute right-3 top-1/2 -translate-y-1/2 text-lg">👁️</button>
+      </div>
+      <p id="count-status" class="text-xs text-[#ead0a0] mt-2">
+        Status: <span class="text-amber-300 font-bold">Not set yet</span>
+      </p>
+    </div>
+
+    <!-- 2. Rule -->
+    <div class="bg-black/30 p-4 rounded-2xl border border-white/10">
+      <label for="admin-rule-select" class="block text-sm font-bold text-[#e59819] mb-1.5">
+        2. Winning Rule
+      </label>
+      <select id="admin-rule-select" onchange="saveRule(this.value)" class="w-full bg-[#fdf6e7] text-[#3e2212] font-bold text-base px-3.5 py-3 rounded-xl focus:outline-none focus:ring-4 focus:ring-[#e59819]">
+        <option value="closest">Closest Overall (Over or Under)</option>
+        <option value="under">Closest Without Going Over</option>
+      </select>
+    </div>
+
+    <!-- 3. Trigger Reveal on TV -->
+    <button onclick="triggerTvReveal()" class="w-full py-4 rounded-2xl bg-gradient-to-b from-[#e59819] to-[#c84b1c] hover:brightness-105 active:scale-98 text-white font-display text-2xl tracking-wide shadow-xl border-b-4 border-[#7c2506] transition">
+      🎉 REVEAL WINNER ON TV!
+    </button>
+
+    <!-- 4. Manual Entry (for kids / guests without phones) -->
+    <form onsubmit="submitManualGuess(event)" class="bg-black/25 p-4 rounded-2xl border border-white/10 flex flex-col gap-2.5">
+      <span class="text-sm font-bold text-[#e59819]">✍️ Add Guest Manually (No Phone)</span>
+      <div class="flex gap-2">
+        <input type="text" id="manual-name" placeholder="Name" maxlength="28" required class="flex-1 bg-[#fdf6e7] text-[#3e2212] font-bold px-3 py-2 rounded-xl text-sm focus:outline-none" />
+        <input type="number" inputmode="numeric" id="manual-guess" placeholder="Guess" min="1" required class="w-24 bg-[#fdf6e7] text-[#3e2212] font-extrabold px-3 py-2 rounded-xl text-sm focus:outline-none" />
+      </div>
+      <button type="submit" class="w-full py-2 rounded-xl bg-[#2c5e3b] hover:bg-[#37754a] text-white font-bold text-sm transition">
+        Add to TV Bubbles 🫧
+      </button>
+    </form>
+
+    <!-- 5. Live Submitted Guesses -->
+    <div class="bg-black/25 p-4 rounded-2xl border border-white/10 flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-sm font-bold text-[#e59819]">Live Submitted Guesses</span>
+        <button onclick="togglePeek()" id="peek-btn" class="px-3 py-1 rounded-lg bg-[#2c5e3b] text-white text-xs font-bold">
+          👀 Show Numbers
+        </button>
+      </div>
+      <div id="admin-guesses-list" class="flex flex-col gap-2 max-h-60 overflow-y-auto pr-1 text-sm">
+        <div class="text-[#ead0a0]/70 text-xs italic">Waiting for guests to submit...</div>
+      </div>
+      <div class="flex gap-2 pt-2 border-t border-white/10">
+        <button onclick="startNewRound()" class="flex-1 py-2.5 rounded-xl bg-[#2c5e3b] hover:bg-[#37754a] text-white font-bold text-xs sm:text-sm transition">
+          🦃 New Round
+        </button>
+        <button onclick="confirmClearAll()" id="clear-btn" class="px-4 py-2.5 rounded-xl bg-red-700 hover:bg-red-600 text-white font-bold text-xs sm:text-sm transition">
+          🗑️ Clear All
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramRoom = (urlParams.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    const initialRoom = paramRoom || ThanksgivingSync.generateRoomCode();
+
+    let countVisible = false;
+    let peekNumbers = false;
+    let clearPending = false;
+    let clearTimer = null;
+    let toastTimer = null;
+
+    function showToast(msg, emoji = '🔐') {
+      const b = document.getElementById('toast-banner');
+      document.getElementById('toast-emoji').textContent = emoji;
+      document.getElementById('toast-text').textContent = msg;
+      b.classList.remove('opacity-0', '-translate-y-4');
+      b.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        b.classList.remove('opacity-100', 'translate-y-0');
+        b.classList.add('opacity-0', '-translate-y-4');
+      }, 2800);
+    }
+
+    function updateRoomDisplay(code) {
+      document.getElementById('admin-room-code').textContent = code;
+      document.getElementById('room-override-input').value = code;
+      try {
+        const u = new URL(window.location.href);
+        u.searchParams.set('room', code);
+        window.history.replaceState({}, '', u.toString());
+      } catch (e) {}
+    }
+
+    function renderAdminUI(st) {
+      document.getElementById('admin-guest-count').textContent = st.guesses.length;
+
+      const countInput = document.getElementById('admin-actual-count');
+      if (document.activeElement !== countInput) {
+        countInput.value = st.actualCount || '';
+      }
+      document.getElementById('count-status').innerHTML = st.actualCount > 0
+        ? 'Status: <span class="text-emerald-300 font-bold">Saved &amp; Synced to TV!</span>'
+        : 'Status: <span class="text-amber-300 font-bold">Not set yet</span>';
+
+      document.getElementById('admin-rule-select').value = st.rule || 'closest';
+
+      const listEl = document.getElementById('admin-guesses-list');
+      if (st.guesses.length === 0) {
+        listEl.innerHTML = '<div class="text-[#ead0a0]/70 text-xs italic">Waiting for guests to submit...</div>';
+        return;
+      }
+
+      listEl.innerHTML = st.guesses.map(entry => {
+        const badge = peekNumbers
+          ? `<span class="px-2 py-0.5 rounded-full bg-[#e59819] text-[#3e2212] font-extrabold text-xs">${Number(entry.guess).toLocaleString()}</span>`
+          : `<span class="px-2 py-0.5 rounded-full bg-white/10 text-[#ead0a0] text-xs">🔒 Locked</span>`;
+        return `
+          <div class="flex items-center justify-between gap-2 bg-black/25 px-3 py-2 rounded-xl border border-white/10">
+            <span class="font-bold text-white truncate">${ThanksgivingSync.escapeHtml(entry.name)}</span>
+            <div class="flex items-center gap-2 shrink-0">
+              ${badge}
+              <button onclick="deleteEntry('${entry.id}')" class="text-white/40 hover:text-red-400 text-xs px-1">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.switchRoomCode = function () {
+      const val = document.getElementById('room-override-input').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+      if (!val) return;
+      updateRoomDisplay(val);
+      sync.setRoomCode(val);
+      showToast(`Connected to Room ${val}`, '📡');
+    };
+
+    window.saveActualCount = function (val) {
+      const parsed = parseInt(val, 10);
+      sync.updateMeta({ actualCount: !isNaN(parsed) && parsed > 0 ? parsed : null });
+    };
+
+    window.toggleCountVisibility = function () {
+      countVisible = !countVisible;
+      document.getElementById('admin-actual-count').type = countVisible ? 'number' : 'password';
+      document.getElementById('eye-btn').textContent = countVisible ? '🙈' : '👁️';
+    };
+
+    window.saveRule = function (rule) {
+      sync.updateMeta({ rule });
+      showToast(rule === 'closest' ? 'Rule: Closest Overall' : 'Rule: Closest Without Going Over', '⚖️');
+    };
+
+    window.triggerTvReveal = function () {
+      if (sync.state.guesses.length === 0) {
+        showToast('Wait for at least one guest guess!', '🎟️');
+        return;
+      }
+      if (!sync.state.actualCount || sync.state.actualCount <= 0) {
+        document.getElementById('admin-actual-count').focus();
+        showToast('Enter Official Jar Count first!', '🔐');
+        return;
+      }
+      sync.triggerReveal();
+      showToast('TV Reveal Triggered!', '🎉');
+    };
+
+    window.submitManualGuess = function (e) {
+      e.preventDefault();
+      const nameEl = document.getElementById('manual-name');
+      const guessEl = document.getElementById('manual-guess');
+      const name = nameEl.value.trim();
+      const guess = parseInt(guessEl.value, 10);
+      if (!name || isNaN(guess) || guess <= 0) return;
+      sync.submitGuess(name, guess, 'admin');
+      nameEl.value = '';
+      guessEl.value = '';
+      showToast(`${name} added to TV!`, '🫧');
+    };
+
+    window.togglePeek = function () {
+      peekNumbers = !peekNumbers;
+      document.getElementById('peek-btn').textContent = peekNumbers ? '🙈 Hide Numbers' : '👀 Show Numbers';
+      renderAdminUI(sync.state);
+    };
+
+    window.deleteEntry = function (id) {
+      sync.deleteGuess(id);
+      showToast('Entry removed', '🗑️');
+    };
+
+    window.startNewRound = function () {
+      sync.resetRound();
+      showToast('New round started!', '🦃');
+    };
+
+    window.confirmClearAll = function () {
+      const btn = document.getElementById('clear-btn');
+      if (!clearPending) {
+        clearPending = true;
+        btn.textContent = '⚠️ Tap Again';
+        clearTimeout(clearTimer);
+        clearTimer = setTimeout(() => {
+          clearPending = false;
+          btn.textContent = '🗑️ Clear All';
+        }, 3500);
+      } else {
+        clearPending = false;
+        clearTimeout(clearTimer);
+        btn.textContent = '🗑️ Clear All';
+        sync.clearGuesses();
+        showToast('All guesses cleared!', '🧹');
+      }
+    };
+
+    updateRoomDisplay(initialRoom);
+
+    const sync = ThanksgivingSync.createRoomSync({
+      role: 'admin',
+      roomCode: initialRoom,
+      onStatusChange(connected) {
+        document.getElementById('sync-dot').className = connected
+          ? 'w-2 h-2 rounded-full bg-emerald-600'
+          : 'w-2 h-2 rounded-full bg-amber-800 animate-pulse';
+      },
+      onStateChange(st) {
+        renderAdminUI(st);
+      }
+    });
+
+    sync.connect();
+  </script>
+</body>
+</html>
